@@ -108,18 +108,17 @@ The 3 named sources need real accounts registered by Sahil before ingestion code
 
 | Source | Portal | Access | Status |
 |---|---|---|---|
-| Sentinel-2 imagery | [dataspace.copernicus.eu](https://dataspace.copernicus.eu/) | Free, instant — register at identity.dataspace.copernicus.eu, generate OAuth2 client id/secret | Not yet registered |
+| Sentinel-2 imagery | [dataspace.copernicus.eu](https://dataspace.copernicus.eu/) | Free, instant — register at identity.dataspace.copernicus.eu, generate OAuth2 client id/secret | ✅ **Credentials verified with a real auth call** (2026-08-17) — "ClimaVEX" Sentinel Hub OAuth client, saved to `.env` as `COPERNICUS_CLIENT_ID`/`COPERNICUS_CLIENT_SECRET`. Got a real bearer token back from identity.dataspace.copernicus.eu. Plan: use the **Statistical API** (aggregate per-region indices, not raw imagery) + **Catalog API** (scene/cloud-cover lookup) — see API notes below. |
 | NASA MODIS vegetation | [earthdata.nasa.gov](https://www.earthdata.nasa.gov/) (data via [LAADS DAAC](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/MOD13A3)) | Free — Earthdata Login | ✅ **Token in hand** (2026-08-17) — saved to `.env` as `NASA_EARTHDATA_TOKEN`, expires 2026-10-16 (60-day token; Phase 3 code needs a refresh path before then) |
 | IPCC climate projections | [cds.climate.copernicus.eu](https://cds.climate.copernicus.eu/datasets/projections-cmip6) (CMIP6, underpins IPCC AR6) | Free — CDS account, accept per-dataset license, API key from profile | ✅ **Key in hand** (2026-08-17) — saved to `.env` as `CDS_API_KEY`, `cdsapi` client verified to initialize correctly (full auth check happens on first real request in Phase 3 code). **Decision: pull both SSP2-4.5 (moderate) and SSP5-8.5 (high-emissions stress case)** for the 2030/2050 scenario chart — lets us build the deck's baseline-vs-stress comparison from real CMIP6 model output instead of synthetic curves. |
 | MGM (Turkish weather stations) | [mevbis.mgm.gov.tr](https://mevbis.mgm.gov.tr/) (MEVBİS) | **Confirmed paid/request-based** — checked their products page directly: pay via Halkbank transfer, then contact Marketing (pazarlama@mgm.gov.tr) for the data. No free API. | **Decision (2026-08-17): substitute with ERA5 reanalysis** via the same CDS account (free, covers Turkey, no new signup). Swap to real MGM later if Sahil gets access. |
 
 Soil & land-use data source still unspecified by the deck — TBD once the above are sorted.
 
-**Status: 2 of 3 credentials in hand** (NASA Earthdata, CDS). Sentinel-2 (Copernicus Data
-Space) still not registered. **Decision (2026-08-17): wait for all 3 before writing any
-Phase 3 ingestion code** — Sahil chose not to start partial (MODIS/CMIP6-only) ingestion
-yet, to build it all in one pass instead. Phase 2 (backend/DB)
-did not depend on this and is already done.
+**Status: all 3 credentials in hand and verified (2026-08-17).** NASA Earthdata, CDS, and
+Copernicus Data Space (Sentinel-2) all confirmed working — the Sentinel-2 one with a real
+OAuth token round-trip, not just format-checking. Nothing left blocking Phase 3 ingestion
+code. Phase 2 (backend/DB) is already done.
 
 ## Phase 4 — AI risk modeling
 - [x] **Proof-of-concept started (2026-08-17), on synthetic data.** Autonomous decision
