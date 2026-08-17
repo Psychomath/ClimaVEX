@@ -95,6 +95,49 @@ def get_ndvi_stats(region: Region, token: str, days_back: int = 30) -> dict:
     return resp.json()
 
 
+def get_ndvi_history(region: Region, token: str, start: date, end: date, interval: str = "P1M") -> dict:
+    """Like get_ndvi_stats, but returns MULTIPLE time-bucketed results in one
+    request — e.g. interval="P1M" over a full year returns 12 monthly
+    aggregates in a single API call, instead of 12 separate requests.
+    Used for building a historical training dataset, not live snapshots."""
+    min_lng, min_lat, max_lng, max_lat = bbox(region)
+
+    body = {
+        "input": {
+            "bounds": {
+                "bbox": [min_lng, min_lat, max_lng, max_lat],
+                "properties": {"crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84"},
+            },
+            "data": [
+                {
+                    "type": "sentinel-2-l2a",
+                    "dataFilter": {
+                        "timeRange": {"from": f"{start}T00:00:00Z", "to": f"{end}T23:59:59Z"},
+                        "maxCloudCoverage": 40,
+                    },
+                }
+            ],
+        },
+        "aggregation": {
+            "timeRange": {"from": f"{start}T00:00:00Z", "to": f"{end}T23:59:59Z"},
+            "aggregationInterval": {"of": interval},
+            "evalscript": NDVI_EVALSCRIPT,
+            "resx": 0.0001,
+            "resy": 0.0001,
+        },
+        "calculations": {"default": {}},
+    }
+
+    resp = requests.post(
+        STATS_URL,
+        json=body,
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        timeout=120,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
 def ingest_all(days_back: int = 30) -> dict[str, dict]:
     token = get_access_token()
     results = {}

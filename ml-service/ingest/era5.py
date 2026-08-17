@@ -73,6 +73,39 @@ def request_region(client: cdsapi.Client, region: Region, year: str, month: str,
     return target
 
 
+def request_region_history(
+    client: cdsapi.Client,
+    region: Region,
+    years: list[str],
+    months: list[str],
+    day: str = "15",
+) -> Path:
+    """One request covering MANY months (even multiple years) at once, by
+    passing lists — e.g. years=["2024","2025"], months=["01".."12"] gets 24
+    months in a single API call. Samples one representative day per month
+    (default the 15th) rather than every day — a real, deliberate simplification:
+    full daily resolution for 2 years x 6 regions would be a huge, slow
+    download for what a teaching-scale dataset needs."""
+    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    target = ARTIFACTS_DIR / f"{region.id}-history-{years[0]}-{years[-1]}.nc"
+    client.retrieve(
+        "reanalysis-era5-single-levels",
+        {
+            "product_type": ["reanalysis"],
+            "variable": VARIABLES,
+            "year": years,
+            "month": months,
+            "day": [day],
+            "time": ["00:00", "06:00", "12:00", "18:00"],
+            "area": area_for(region),
+            "data_format": "netcdf",
+            "download_format": "unarchived",
+        },
+        str(target),
+    )
+    return target
+
+
 def ingest_all(year: str, month: str, days: list[str]) -> dict[str, Path]:
     client = get_client()
     results = {}

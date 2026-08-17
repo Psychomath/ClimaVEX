@@ -1,0 +1,812 @@
+{
+  "karaman-mustafa-demir-wheat": [
+    {
+      "year": 2025,
+      "month": 1,
+      "temperatureC": 5.81,
+      "rainfallMm": 0.03,
+      "soilMoisturePct": 52.5
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "temperatureC": 1.42,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 33.8
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "temperatureC": 15.92,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 5.6
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "temperatureC": 6.77,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 36.3
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "temperatureC": 13.91,
+      "rainfallMm": 0.13,
+      "soilMoisturePct": 39.7
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "temperatureC": 19.86,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 23.0
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "temperatureC": 28.12,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 3.0
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "temperatureC": 28.19,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 2.5
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "temperatureC": 21.8,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 6.7
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "temperatureC": 12.1,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 19.5
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "temperatureC": 4.54,
+      "rainfallMm": 0.35,
+      "soilMoisturePct": 9.0
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "temperatureC": 2.81,
+      "rainfallMm": 0.24,
+      "soilMoisturePct": 51.4
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "temperatureC": -1.83,
+      "rainfallMm": 0.01,
+      "soilMoisturePct": 71.7
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "temperatureC": 7.68,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 80.8
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "temperatureC": 6.36,
+      "rainfallMm": 7.62,
+      "soilMoisturePct": 59.5
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "temperatureC": 14.64,
+      "rainfallMm": 0.02,
+      "soilMoisturePct": 50.4
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "temperatureC": 13.24,
+      "rainfallMm": 0.25,
+      "soilMoisturePct": 31.6
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "temperatureC": 19.06,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 31.9
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "temperatureC": 23.18,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 8.7
+    }
+  ],
+  "antalya-greenhouse-region": [
+    {
+      "year": 2025,
+      "month": 1,
+      "temperatureC": 12.05,
+      "rainfallMm": 10.96,
+      "soilMoisturePct": 59.1
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "temperatureC": 9.29,
+      "rainfallMm": 0.03,
+      "soilMoisturePct": 38.4
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "temperatureC": 18.23,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 21.8
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "temperatureC": 15.35,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 33.7
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "temperatureC": 19.2,
+      "rainfallMm": 0.04,
+      "soilMoisturePct": 26.4
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "temperatureC": 26.38,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 4.2
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "temperatureC": 27.16,
+      "rainfallMm": 3.34,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "temperatureC": 29.78,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "temperatureC": 26.77,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "temperatureC": 18.19,
+      "rainfallMm": 0.02,
+      "soilMoisturePct": 21.5
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "temperatureC": 14.57,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 18.4
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "temperatureC": 12.66,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 38.9
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "temperatureC": 8.59,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 47.2
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "temperatureC": 13.49,
+      "rainfallMm": 0.82,
+      "soilMoisturePct": 55.4
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "temperatureC": 14.43,
+      "rainfallMm": 1.2,
+      "soilMoisturePct": 20.2
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "temperatureC": 17.65,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 36.6
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "temperatureC": 18.61,
+      "rainfallMm": 0.18,
+      "soilMoisturePct": 30.1
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "temperatureC": 24.78,
+      "rainfallMm": 0.01,
+      "soilMoisturePct": 13.6
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "temperatureC": 29.61,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 1.2
+    }
+  ],
+  "izmir-olive-farms": [
+    {
+      "year": 2025,
+      "month": 1,
+      "temperatureC": 9.97,
+      "rainfallMm": 8.56,
+      "soilMoisturePct": 100.0
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "temperatureC": 10.85,
+      "rainfallMm": 0.8,
+      "soilMoisturePct": 76.9
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "temperatureC": 18.12,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 54.5
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "temperatureC": 14.61,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 74.8
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "temperatureC": 17.13,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 11.5
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "temperatureC": 24.98,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "temperatureC": 29.71,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 2.6
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "temperatureC": 27.91,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "temperatureC": 23.83,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 3.4
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "temperatureC": 16.16,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 64.3
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "temperatureC": 10.73,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 76.4
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "temperatureC": 8.62,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 79.5
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "temperatureC": 6.41,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 91.1
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "temperatureC": 16.93,
+      "rainfallMm": 0.06,
+      "soilMoisturePct": 96.7
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "temperatureC": 8.92,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 53.9
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "temperatureC": 17.3,
+      "rainfallMm": 0.1,
+      "soilMoisturePct": 69.0
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "temperatureC": 18.4,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 45.8
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "temperatureC": 24.02,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 8.1
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "temperatureC": 28.0,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    }
+  ],
+  "konya-wheat-district": [
+    {
+      "year": 2025,
+      "month": 1,
+      "temperatureC": 5.87,
+      "rainfallMm": 3.03,
+      "soilMoisturePct": 61.3
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "temperatureC": 3.71,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 46.0
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "temperatureC": 16.43,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 9.6
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "temperatureC": 7.3,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 48.5
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "temperatureC": 13.26,
+      "rainfallMm": 0.02,
+      "soilMoisturePct": 42.2
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "temperatureC": 19.47,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 11.2
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "temperatureC": 28.14,
+      "rainfallMm": 0.05,
+      "soilMoisturePct": 3.2
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "temperatureC": 27.95,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 2.8
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "temperatureC": 21.81,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 3.4
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "temperatureC": 11.85,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 12.7
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "temperatureC": 5.27,
+      "rainfallMm": 0.05,
+      "soilMoisturePct": 4.3
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "temperatureC": 3.3,
+      "rainfallMm": 0.24,
+      "soilMoisturePct": 43.3
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "temperatureC": -0.19,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 67.9
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "temperatureC": 8.51,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 79.5
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "temperatureC": 7.69,
+      "rainfallMm": 2.01,
+      "soilMoisturePct": 22.3
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "temperatureC": 13.92,
+      "rainfallMm": 0.06,
+      "soilMoisturePct": 47.1
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "temperatureC": 12.31,
+      "rainfallMm": 0.38,
+      "soilMoisturePct": 40.0
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "temperatureC": 19.15,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 42.1
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "temperatureC": 22.75,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 8.8
+    }
+  ],
+  "sanliurfa-cotton-zone": [
+    {
+      "year": 2025,
+      "month": 1,
+      "temperatureC": 9.03,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 36.7
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "temperatureC": 5.44,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 68.0
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "temperatureC": 19.07,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "temperatureC": 10.78,
+      "rainfallMm": 3.7,
+      "soilMoisturePct": 44.8
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "temperatureC": 20.71,
+      "rainfallMm": 0.83,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "temperatureC": 30.47,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "temperatureC": 34.13,
+      "rainfallMm": 2.55,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "temperatureC": 34.99,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "temperatureC": 28.91,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "temperatureC": 18.13,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 1.1
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "temperatureC": 10.12,
+      "rainfallMm": 4.86,
+      "soilMoisturePct": 31.2
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "temperatureC": 7.13,
+      "rainfallMm": 0.14,
+      "soilMoisturePct": 48.7
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "temperatureC": 2.16,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 83.5
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "temperatureC": 11.97,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 92.4
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "temperatureC": 10.96,
+      "rainfallMm": 34.23,
+      "soilMoisturePct": 97.2
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "temperatureC": 15.3,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 70.4
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "temperatureC": 19.05,
+      "rainfallMm": 0.42,
+      "soilMoisturePct": 22.6
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "temperatureC": 27.22,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "temperatureC": 34.26,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.0
+    }
+  ],
+  "central-anatolia-mixed-portfolio": [
+    {
+      "year": 2025,
+      "month": 1,
+      "temperatureC": 5.94,
+      "rainfallMm": 8.13,
+      "soilMoisturePct": 78.5
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "temperatureC": -0.41,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 56.9
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "temperatureC": 14.44,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 23.8
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "temperatureC": 7.61,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 61.9
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "temperatureC": 11.75,
+      "rainfallMm": 0.41,
+      "soilMoisturePct": 61.0
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "temperatureC": 17.64,
+      "rainfallMm": 0.01,
+      "soilMoisturePct": 10.5
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "temperatureC": 26.42,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 2.2
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "temperatureC": 25.02,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 0.8
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "temperatureC": 20.81,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 12.3
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "temperatureC": 11.7,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 36.9
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "temperatureC": 5.07,
+      "rainfallMm": 6.21,
+      "soilMoisturePct": 35.3
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "temperatureC": 3.79,
+      "rainfallMm": 1.92,
+      "soilMoisturePct": 59.4
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "temperatureC": -0.46,
+      "rainfallMm": 0.16,
+      "soilMoisturePct": 83.6
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "temperatureC": 8.08,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 93.8
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "temperatureC": 8.74,
+      "rainfallMm": 5.6,
+      "soilMoisturePct": 57.2
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "temperatureC": 13.22,
+      "rainfallMm": 0.35,
+      "soilMoisturePct": 65.0
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "temperatureC": 11.95,
+      "rainfallMm": 14.64,
+      "soilMoisturePct": 81.0
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "temperatureC": 18.82,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 46.9
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "temperatureC": 22.81,
+      "rainfallMm": 0.0,
+      "soilMoisturePct": 3.8
+    }
+  ]
+}

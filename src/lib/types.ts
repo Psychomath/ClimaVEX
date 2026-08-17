@@ -116,4 +116,14 @@ export interface TrainingRun {
   validationAccuracy: number[];
   finalValidationAccuracy: number;
   featureImportance: Record<string, number>;
+  /** Only present on real-data runs — 5-fold cross-validation results, the
+   * trustworthy accuracy estimate (a single train/val split is too small/
+   * noisy to trust on its own with ~100 samples). See ml-service/train_real.py. */
+  crossValidation?: {
+    foldAccuracies: number[];
+    meanAccuracy: number;
+    stdAccuracy: number;
+  };
+  /** risk_level values (1-5) with zero examples in the training data, if any. */
+  missingClasses?: number[];
 }

@@ -263,10 +263,74 @@ code. Phase 2 (backend/DB) is already done.
       (`/model`, `TrainingCurveChart.tsx`), matching `ScenarioChart`'s styling/palette.
       Shows both curves, final accuracy, sample counts, best iteration, and gain-based
       feature importance. Verified live in-browser.
-- [ ] Feature engineering from real multi-source data (Phase 3 blocked)
+- [x] **Trained on real historical data (2026-08-18)** — walked through as a teaching
+      session for Sahil (complete ML beginner, wants ML as a career field), narrated step
+      by step rather than just executed. Real dataset built from backfilled history, not
+      the live-snapshot data Phase 3 ingests day-to-day:
+  - `ingest/sentinel2.py`'s new `get_ndvi_history()`: one Statistical API call per region
+    with `aggregationInterval: P1M` returns many months in a single request instead of
+    one call per month — 19 real monthly NDVI readings x 6 regions in 6 total API calls.
+  - `ingest/era5.py`'s new `request_region_history()` + `ingest/parse_era5.py`'s
+    `parse_era5_history()`: same batching idea for CDS — one request per region covering
+    a full year+ (list of months/years), sampling one representative day per month (the
+    15th) rather than every day, an explicit precision-for-speed tradeoff. Real finding
+    along the way: CDS silently drops unavailable future months from a cross-product
+    year x month request rather than erroring — caught by inspecting the actual response,
+    not by trusting "no exception was raised."
+  - `build_real_dataset.py`: merges the two histories into 114 real monthly samples
+    (6 regions, Jan 2025-Jul 2026) and derives `risk_level` labels via the same weighted
+    formula as the synthetic run — **features are real, labels are still engineered**
+    (real historical loan/loss outcomes aren't available), a distinction called out
+    explicitly to Sahil before writing any code, and again in the shipped metrics JSON's
+    `note` field and the `/model` page banner.
+  - `train_real.py`: same XGBoost setup as `train.py`, shallower (`max_depth=3` vs 4,
+    `reg_lambda=3.0`, `min_child_weight=3`) given ~90 training rows vs. 3200 synthetic ones.
+  - **Real debugging arc, each one a genuine methodology lesson, not just a code bug**:
+    1. First run: **100% validation accuracy** — looked great, was actually **label
+       leakage** (the label formula's inputs were the same features fed to the model, so
+       there was nothing genuinely uncertain to learn). Root-caused by comparing against
+       the synthetic run's deliberate label noise, which this real version had omitted.
+       Fixed: added the same `N(0, 6)` noise to the label formula, seeded for
+       reproducibility.
+    2. Next run: 82.6% accuracy, `best_iteration=0` — inspected the actual per-round
+       train/val loss and accuracy numbers (not just the final summary) and found the
+       early-stopping metric (`merror`, accuracy-based) had stopped after round 1 purely
+       off a lucky argmax on a 23-sample validation set, while validation *loss* kept
+       improving for 15+ more rounds. Fixed: reordered `eval_metric` so `mlogloss` (a
+       smoother, less sample-size-sensitive signal) drives early stopping instead.
+    3. Next run: `best_iteration=99` (ran the full 100 rounds), accuracy dropped to
+       69.6% — train accuracy 96% vs. validation 70%, textbook overfitting, exactly the
+       concept explained to Sahil *before* any training began. Root cause: a single
+       23-sample validation split is too small/noisy to trust for *any* early-stopping
+       metric, not a wrong-metric problem. Fixed properly, not by further hyperparameter
+       guessing: added real 5-fold stratified cross-validation (`cross_validate()`,
+       `sklearn.StratifiedKFold`) as the actual reported metric.
+  - **Final, honest result: 75.4% mean accuracy ± 7.1% std across 5 folds** (individual
+    folds: 65.2%–87.0%). That spread is reported as a first-class number, not hidden —
+    it's the real uncertainty in an estimate built from only 114 samples. This is the
+    number that should be trusted, not any single train/val split's accuracy (which
+    ranged from 69.6% to 100% across attempts, depending on how the model happened to be
+    evaluated, not on how good it actually was).
+  - **Real, structural data gap found, not fixable in code**: `risk_level` 1 (very low)
+    and 5 (very high) have **zero examples** in this 19-month window — Karaman's drought
+    index sits in a narrow real range that never produced those labels. Surfaced
+    prominently: console warning during training, `missingClasses` field in the saved
+    metrics, and a red banner on the `/model` page. Needs more regions and/or a longer
+    time window (or a period that included a genuine extreme event), not a modeling fix.
+  - **Wired into the dashboard**: `src/lib/ml.ts` now prefers `real-training-run.json`
+    over the synthetic `latest-training-run.json` when both exist; `/model` page shows
+    the cross-validation fold breakdown as its own card (labeled "the trustworthy
+    accuracy estimate"), a missing-classes warning banner, and relabels the illustrative
+    single-split curves as visualization-only, pointing back at the CV number for the
+    metric that actually generalizes. Verified live in-browser.
+- [ ] Feature engineering from a larger real dataset (more regions and/or longer time
+      window — would also help fill the missing risk_level 1/5 classes)
 - [ ] LSTM model: spatio-temporal risk sequence modeling (not started — XGBoost only so far)
 - [ ] SHAP explainability outputs surfaced in API/report
 - [ ] Model validation against historical events; retraining loop (Airflow, weekly cadence)
+- [ ] Wire `real-model.json`/the FastAPI `/score` endpoint into the live app's actual risk
+      scores (still reads from Postgres, seeded from the deck's numbers) — real Phase 5
+      territory once labels are trustworthy enough to act on financially
 
 ## Phase 5 — Financial integration
 - [ ] Risk score → credit risk (default probability) conversion logic

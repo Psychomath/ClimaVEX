@@ -1,0 +1,584 @@
+{
+  "karaman-mustafa-demir-wheat": [
+    {
+      "year": 2025,
+      "month": 1,
+      "ndvi": 0.1369
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "ndvi": 0.1207
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "ndvi": 0.1344
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "ndvi": 0.1335
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "ndvi": 0.1431
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "ndvi": 0.153
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "ndvi": 0.1393
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "ndvi": 0.1399
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "ndvi": 0.1321
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "ndvi": 0.141
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "ndvi": 0.1022
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "ndvi": 0.0944
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "ndvi": 0.1143
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "ndvi": 0.1281
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "ndvi": 0.1356
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "ndvi": 0.1742
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "ndvi": 0.1985
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "ndvi": 0.169
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "ndvi": 0.1564
+    }
+  ],
+  "antalya-greenhouse-region": [
+    {
+      "year": 2025,
+      "month": 1,
+      "ndvi": 0.186
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "ndvi": 0.2154
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "ndvi": 0.2123
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "ndvi": 0.1923
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "ndvi": 0.1769
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "ndvi": 0.1566
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "ndvi": 0.1827
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "ndvi": 0.1984
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "ndvi": 0.2007
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "ndvi": 0.1893
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "ndvi": 0.2111
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "ndvi": 0.1989
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "ndvi": 0.2093
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "ndvi": 0.2033
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "ndvi": 0.1909
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "ndvi": 0.182
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "ndvi": 0.1974
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "ndvi": 0.1911
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "ndvi": 0.2022
+    }
+  ],
+  "izmir-olive-farms": [
+    {
+      "year": 2025,
+      "month": 1,
+      "ndvi": 0.1685
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "ndvi": 0.1599
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "ndvi": 0.1971
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "ndvi": 0.2119
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "ndvi": 0.1872
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "ndvi": 0.1896
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "ndvi": 0.1903
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "ndvi": 0.1647
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "ndvi": 0.2135
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "ndvi": 0.2277
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "ndvi": 0.2042
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "ndvi": 0.122
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "ndvi": 0.2072
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "ndvi": 0.0072
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "ndvi": 0.1961
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "ndvi": 0.2139
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "ndvi": 0.2103
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "ndvi": 0.1982
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "ndvi": 0.2105
+    }
+  ],
+  "konya-wheat-district": [
+    {
+      "year": 2025,
+      "month": 1,
+      "ndvi": 0.1118
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "ndvi": 0.1253
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "ndvi": 0.1173
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "ndvi": 0.1348
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "ndvi": 0.1607
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "ndvi": 0.1604
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "ndvi": 0.1594
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "ndvi": 0.1669
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "ndvi": 0.1616
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "ndvi": 0.157
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "ndvi": 0.1132
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "ndvi": 0.0878
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "ndvi": 0.092
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "ndvi": 0.0867
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "ndvi": 0.0738
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "ndvi": 0.1749
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "ndvi": 0.2279
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "ndvi": 0.2043
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "ndvi": 0.1875
+    }
+  ],
+  "sanliurfa-cotton-zone": [
+    {
+      "year": 2025,
+      "month": 1,
+      "ndvi": 0.1518
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "ndvi": 0.1732
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "ndvi": 0.1386
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "ndvi": 0.1608
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "ndvi": 0.1452
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "ndvi": 0.1378
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "ndvi": 0.1562
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "ndvi": 0.1558
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "ndvi": 0.1523
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "ndvi": 0.1478
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "ndvi": 0.1571
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "ndvi": 0.1206
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "ndvi": 0.0788
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "ndvi": 0.1954
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "ndvi": 0.2136
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "ndvi": 0.252
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "ndvi": 0.2175
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "ndvi": 0.1605
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "ndvi": 0.159
+    }
+  ],
+  "central-anatolia-mixed-portfolio": [
+    {
+      "year": 2025,
+      "month": 1,
+      "ndvi": 0.2159
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "ndvi": 0.1058
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "ndvi": 0.1566
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "ndvi": 0.314
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "ndvi": 0.3002
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "ndvi": 0.2417
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "ndvi": 0.1476
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "ndvi": 0.1358
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "ndvi": 0.1534
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "ndvi": 0.1686
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "ndvi": 0.1398
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "ndvi": 0.073
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "ndvi": 0.007
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "ndvi": 0.2512
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "ndvi": 0.2161
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "ndvi": 0.1306
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "ndvi": 0.5226
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "ndvi": 0.4142
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "ndvi": 0.2255
+    }
+  ]
+}
