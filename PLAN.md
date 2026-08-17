@@ -4,6 +4,48 @@ Source: `reference/ClimaVex.pptx.pdf` (TEKNOFEST 2026 Finansal Teknolojiler Yar�
 This file is the working to-do list. Check items off as we go. See [`README.md`](README.md)
 for the file-structure guide and how to run the app.
 
+## START HERE (read this first, in a new session)
+
+**Status as of 2026-08-18**: Phases 0–3 fully done. Phase 4 has real, working progress
+(not synthetic) but is not finished. Phases 5–7 not started. Full detail for every phase
+is below this section — read that before doing new work, don't just skim this summary.
+
+| Phase | Status |
+|---|---|
+| 0 — Project setup | ✅ Done |
+| 1 — MVP UI | ✅ Done |
+| 2 — Backend & data model | ✅ Done |
+| 3 — Data ingestion (Sentinel-2, ERA5, MODIS, CMIP6, Airflow) | ✅ Done |
+| 4 — AI risk modeling | 🟡 Real historical training done (75.4%±7.1% CV accuracy); LSTM, SHAP, larger dataset, and wiring the model into the live app's actual risk scores are NOT done |
+| 5 — Financial integration | ⬜ Not started |
+| 6 — Test & validate | ⬜ Not started |
+| 7 — Pilot & packaging | ⬜ Not started |
+
+**Immediate next steps, in order of what's most blocking**: see Phase 4's remaining
+checklist for the 5 open items there; the most consequential is wiring the trained
+model's output into the app's actual displayed risk scores (right now the dashboard
+still shows the deck's original seeded numbers, not the model's predictions).
+
+**Environment/setup facts a fresh session needs, not just code inspection**:
+- Local Postgres runs via `docker compose up -d db` — the app will fail to connect without it.
+- Airflow (`docker compose up -d airflow`) needs its own Postgres metadata DB
+  (`airflow-db` service) — do NOT let it fall back to SQLite, see Phase 3's Airflow
+  debugging log for why that broke.
+- `.env` (gitignored, not in the repo) holds 4 real credentials already registered and
+  verified working: `NASA_EARTHDATA_TOKEN` (expires 2026-10-16 — regenerate at
+  urs.earthdata.nasa.gov if it's past that), `CDS_API_KEY`, `COPERNICUS_CLIENT_ID`,
+  `COPERNICUS_CLIENT_SECRET`. If `.env` is missing/empty, ask Sahil for these again
+  rather than re-deriving credential-acquisition steps from scratch — that whole journey
+  is already documented in Phase 3 below.
+- ml-service's Python deps live in `ml-service/.venv/` (gitignored) — run
+  `pip install -r ml-service/requirements.txt` there if it's missing.
+- One never-explained file sits in the repo root: `_...#882250.pdf` (long space-padded
+  filename). Untouched all project long because Sahil never said what it is — don't
+  move, delete, or read it without asking first.
+- Sahil is a complete ML beginner using this project to learn ML as a field — if
+  continuing Phase 4 work, default to explaining concepts and reasoning as you go
+  (per his explicit request), not just executing silently, unless he says otherwise.
+
 ## Housekeeping (2026-08-17)
 - Removed unused default Next.js starter SVGs from `public/` (dead files, no code referenced them)
 - Reorganized `src/components/` into `ui/` (generic building blocks), `layout/` (app
