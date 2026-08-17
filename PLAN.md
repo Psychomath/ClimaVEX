@@ -89,11 +89,13 @@ customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public 
       checked live against the real Postgres DB in-browser.
 
 ## Phase 3 — Data ingestion pipeline
-- [ ] Sentinel-2 imagery ingestion (via Copernicus/Sentinel Hub or Google Earth Engine)
-- [ ] NASA MODIS vegetation data ingestion
-- [ ] MGM weather station data ingestion
-- [ ] Soil & land-use data ingestion
-- [ ] IPCC climate projection data ingestion
+- [ ] Sentinel-2 imagery ingestion (via Copernicus/Sentinel Hub or Google Earth Engine) —
+      blocked on Copernicus Data Space registration
+- [ ] NASA MODIS vegetation data ingestion — **token in hand**, can start
+- [ ] ~~MGM weather station data ingestion~~ → **ERA5 reanalysis ingestion** (decision
+      2026-08-17: MGM is paid/request-based, substituting ERA5 via CDS) — blocked on CDS registration
+- [ ] Soil & land-use data ingestion — source still unspecified by the deck
+- [ ] IPCC climate projection data ingestion (CMIP6 via CDS) — blocked on CDS registration
 - [ ] Cleaning / normalization / geocoding / temporal alignment
 - [ ] Airflow DAG for scheduled refresh + retraining trigger (deck: weekly retraining cadence)
 
@@ -104,18 +106,19 @@ clima-vex.vercel.app deployment, which is just a design reference — matches th
 mockup screenshots, not a codebase to merge with. Follow its/the deck's designs, per Sahil).
 The 3 named sources need real accounts registered by Sahil before ingestion code can run:
 
-| Source | Portal | Access |
-|---|---|---|
-| Sentinel-2 imagery | [dataspace.copernicus.eu](https://dataspace.copernicus.eu/) | Free, instant — register, use OData/OpenSearch API or Copernicus Browser |
-| NASA MODIS vegetation | [earthdata.nasa.gov](https://www.earthdata.nasa.gov/) (data via [LAADS DAAC](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/MOD13A3)) | Free — needs an Earthdata Login account |
-| IPCC climate projections | [cds.climate.copernicus.eu](https://cds.climate.copernicus.eu/datasets/projections-cmip6) (CMIP6, underpins IPCC AR6) | Free — CDS account, accept per-dataset license |
-| MGM (Turkish weather stations) | [mevbis.mgm.gov.tr](https://mevbis.mgm.gov.tr/) (MEVBİS) | **Friction point** — looks request/paid-based, not a free open API. No public API found; may need a "Bilgi Edinme" request or paid product. Needs Sahil to investigate/contact MGM directly. |
+| Source | Portal | Access | Status |
+|---|---|---|---|
+| Sentinel-2 imagery | [dataspace.copernicus.eu](https://dataspace.copernicus.eu/) | Free, instant — register at identity.dataspace.copernicus.eu, generate OAuth2 client id/secret | Not yet registered |
+| NASA MODIS vegetation | [earthdata.nasa.gov](https://www.earthdata.nasa.gov/) (data via [LAADS DAAC](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/MOD13A3)) | Free — Earthdata Login | ✅ **Token in hand** (2026-08-17) — saved to `.env` as `NASA_EARTHDATA_TOKEN`, expires 2026-10-16 (60-day token; Phase 3 code needs a refresh path before then) |
+| IPCC climate projections | [cds.climate.copernicus.eu](https://cds.climate.copernicus.eu/datasets/projections-cmip6) (CMIP6, underpins IPCC AR6) | Free — CDS account, accept per-dataset license, API key from profile | Not yet registered |
+| MGM (Turkish weather stations) | [mevbis.mgm.gov.tr](https://mevbis.mgm.gov.tr/) (MEVBİS) | **Confirmed paid/request-based** — checked their products page directly: pay via Halkbank transfer, then contact Marketing (pazarlama@mgm.gov.tr) for the data. No free API. | **Decision (2026-08-17): substitute with ERA5 reanalysis** via the same CDS account (free, covers Turkey, no new signup). Swap to real MGM later if Sahil gets access. |
 
 Soil & land-use data source still unspecified by the deck — TBD once the above are sorted.
 
-**Status: blocked on Sahil** registering accounts (Copernicus, Earthdata, CDS) and
-resolving MGM access before real ingestion code can be written. Phase 2 (backend/DB)
-does not depend on this and proceeds in parallel.
+**Status: partially unblocked.** NASA Earthdata token in hand. Still need: Copernicus
+Data Space registration (Sentinel-2) and CDS registration (IPCC CMIP6 + ERA5-as-MGM-
+substitute) from Sahil before ingestion code can run end-to-end. Phase 2 (backend/DB)
+did not depend on this and is already done.
 
 ## Phase 4 — AI risk modeling
 - [x] **Proof-of-concept started (2026-08-17), on synthetic data.** Autonomous decision
