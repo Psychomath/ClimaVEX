@@ -1,5 +1,5 @@
 import { KeyRound, ClipboardList } from "lucide-react";
-import { Card } from "./ui/Card";
+import { Card } from "@/components/ui/Card";
 import { ACTIVITY_FEED, ORG_NAME } from "@/lib/mock-data";
 import { formatDateTime } from "@/lib/format";
 import type { ActivityItem } from "@/lib/types";

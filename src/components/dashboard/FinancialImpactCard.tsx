@@ -1,4 +1,4 @@
-import { Card, CardHeader } from "./ui/Card";
+import { Card, CardHeader } from "@/components/ui/Card";
 import { formatTry } from "@/lib/format";
 import type { Region } from "@/lib/types";
 

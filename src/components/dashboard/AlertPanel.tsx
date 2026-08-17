@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowRight } from "lucide-react";
-import { Card } from "./ui/Card";
+import { Card } from "@/components/ui/Card";
 import { ALERTS, getRegion } from "@/lib/mock-data";
 import { formatTry, formatDateTime } from "@/lib/format";
 import type { PortfolioAlert } from "@/lib/types";

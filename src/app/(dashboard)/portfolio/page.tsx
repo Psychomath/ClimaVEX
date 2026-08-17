@@ -1,8 +1,8 @@
 import { Banknote, Gauge, MapPinned, ShieldAlert } from "lucide-react";
 import { StatCard } from "@/components/ui/StatCard";
-import { LoanBookHeatmap } from "@/components/LoanBookHeatmap";
-import { AlertPanel } from "@/components/AlertPanel";
-import { ScenarioChart } from "@/components/ScenarioChart";
+import { LoanBookHeatmap } from "@/components/dashboard/LoanBookHeatmap";
+import { AlertPanel } from "@/components/dashboard/AlertPanel";
+import { ScenarioChart } from "@/components/dashboard/ScenarioChart";
 import { PORTFOLIO_SUMMARY } from "@/lib/mock-data";
 import { formatTry } from "@/lib/format";
 

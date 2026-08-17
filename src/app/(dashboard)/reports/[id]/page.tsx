@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, Droplets, Sprout, Thermometer, Waves } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { RiskBadge } from "@/components/ui/RiskBadge";
-import { ClimaVexMark } from "@/components/ClimaVexLogo";
-import { PrintButton } from "@/components/PrintButton";
+import { ClimaVexMark } from "@/components/ui/ClimaVexLogo";
+import { PrintButton } from "@/components/ui/PrintButton";
 import { REPORTS, getRegion, getReport } from "@/lib/mock-data";
 import { formatDate, formatHectares } from "@/lib/format";
 

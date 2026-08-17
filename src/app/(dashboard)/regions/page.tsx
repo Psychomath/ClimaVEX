@@ -1,5 +1,5 @@
-import { RiskMap } from "@/components/RiskMapLoader";
-import { RegionsTable } from "@/components/RegionsTable";
+import { RiskMap } from "@/components/dashboard/RiskMapLoader";
+import { RegionsTable } from "@/components/dashboard/RegionsTable";
 
 export default function RegionsPage() {
   return (

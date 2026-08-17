@@ -41,4 +41,4 @@ yarn-error.log*
 next-env.d.ts
 
 # project-local reference files (not part of the repo)
-ClimaVex.pptx.pdf
+/reference/

@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, CardHeader } from "./ui/Card";
+import { Card, CardHeader } from "@/components/ui/Card";
 import { SCENARIO_DATA } from "@/lib/mock-data";
 
 const SERIES = [

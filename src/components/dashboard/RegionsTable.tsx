@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { Card, CardHeader } from "./ui/Card";
-import { RiskBadge } from "./ui/RiskBadge";
+import { Card, CardHeader } from "@/components/ui/Card";
+import { RiskBadge } from "@/components/ui/RiskBadge";
 import { REGIONS } from "@/lib/mock-data";
 import { formatDate, formatHectares } from "@/lib/format";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardHeader } from "./ui/Card";
+import { Card, CardHeader } from "@/components/ui/Card";
 import { LOAN_CELLS, PORTFOLIO_SUMMARY, getRegion } from "@/lib/mock-data";
 import { RISK_FILL, riskMeta } from "@/lib/risk";
 

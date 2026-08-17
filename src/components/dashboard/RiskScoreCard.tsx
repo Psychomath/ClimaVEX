@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
-import { Card } from "./ui/Card";
-import { RiskBadge } from "./ui/RiskBadge";
+import { Card } from "@/components/ui/Card";
+import { RiskBadge } from "@/components/ui/RiskBadge";
 import type { Region } from "@/lib/types";
 import { riskMeta } from "@/lib/risk";
 

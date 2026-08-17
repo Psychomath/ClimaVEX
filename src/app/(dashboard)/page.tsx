@@ -1,8 +1,8 @@
 import { Banknote, Gauge, MapPinned, ShieldAlert, Sparkles } from "lucide-react";
 import { StatCard } from "@/components/ui/StatCard";
-import { ActivityFeed } from "@/components/ActivityFeed";
-import { RiskMap } from "@/components/RiskMapLoader";
-import { RegionsTable } from "@/components/RegionsTable";
+import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
+import { RiskMap } from "@/components/dashboard/RiskMapLoader";
+import { RegionsTable } from "@/components/dashboard/RegionsTable";
 import { PORTFOLIO_SUMMARY } from "@/lib/mock-data";
 import { formatTry, formatNumber } from "@/lib/format";
 

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Droplets, Sprout, Thermometer, Waves } from "lucide-react";
-import { RiskMap } from "@/components/RiskMapLoader";
-import { RiskScoreCard } from "@/components/RiskScoreCard";
-import { FinancialImpactCard } from "@/components/FinancialImpactCard";
-import { ScenarioChart } from "@/components/ScenarioChart";
+import { RiskMap } from "@/components/dashboard/RiskMapLoader";
+import { RiskScoreCard } from "@/components/dashboard/RiskScoreCard";
+import { FinancialImpactCard } from "@/components/dashboard/FinancialImpactCard";
+import { ScenarioChart } from "@/components/dashboard/ScenarioChart";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { REGIONS, getRegion } from "@/lib/mock-data";

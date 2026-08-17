@@ -1,7 +1,17 @@
 # ClimaVex — Build Plan
 
-Source: `ClimaVex.pptx.pdf` (TEKNOFEST 2026 Finansal Teknolojiler Yarışması, Team Shahdeniz BHOS).
-This file is the working to-do list. Check items off as we go.
+Source: `reference/ClimaVex.pptx.pdf` (TEKNOFEST 2026 Finansal Teknolojiler Yarışması, Team Shahdeniz BHOS).
+This file is the working to-do list. Check items off as we go. See [`README.md`](README.md)
+for the file-structure guide and how to run the app.
+
+## Housekeeping (2026-08-17)
+- Removed unused default Next.js starter SVGs from `public/` (dead files, no code referenced them)
+- Reorganized `src/components/` into `ui/` (generic building blocks), `layout/` (app
+  chrome), `dashboard/` (ClimaVex-specific widgets) — was previously a flat folder
+- Moved the pitch-deck PDF into `reference/` (gitignored) to keep the repo root to
+  just app + config files
+- Wrote a minimal `README.md` (what it is, how to run it). A detailed structured
+  file-layout writeup is deferred until explicitly requested — not auto-added on edits.
 
 ## Product summary
 AI-powered agricultural climate-risk platform. Ingests satellite/weather/soil/climate
