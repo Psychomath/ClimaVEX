@@ -5,12 +5,10 @@ import { Card } from "@/components/ui/Card";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { ClimaVexMark } from "@/components/ui/ClimaVexLogo";
 import { PrintButton } from "@/components/ui/PrintButton";
-import { REPORTS, getRegion, getReport } from "@/lib/mock-data";
+import { getRegion, getReport } from "@/lib/data";
 import { formatDate, formatHectares } from "@/lib/format";
 
-export function generateStaticParams() {
-  return REPORTS.map((report) => ({ id: report.id }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function ReportDetailPage({
   params,
@@ -18,8 +16,8 @@ export default async function ReportDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const report = getReport(id);
-  const region = report ? getRegion(report.regionId) : undefined;
+  const report = await getReport(id);
+  const region = report ? await getRegion(report.regionId) : undefined;
   if (!report || !region) notFound();
 
   return (

@@ -1,20 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { LOAN_CELLS, PORTFOLIO_SUMMARY, getRegion } from "@/lib/mock-data";
 import { RISK_FILL, riskMeta } from "@/lib/risk";
+import type { LoanCell, Region } from "@/lib/types";
 
-export function LoanBookHeatmap() {
+export function LoanBookHeatmap({
+  loanCells,
+  regions,
+  totalLoans,
+}: {
+  loanCells: LoanCell[];
+  regions: Region[];
+  totalLoans: number;
+}) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const hovered = LOAN_CELLS.find((c) => c.id === hoveredId);
-  const hoveredRegion = hovered ? getRegion(hovered.regionId) : undefined;
+  const regionById = useMemo(() => new Map(regions.map((r) => [r.id, r])), [regions]);
+  const hovered = loanCells.find((c) => c.id === hoveredId);
+  const hoveredRegion = hovered ? regionById.get(hovered.regionId) : undefined;
 
   return (
     <Card>
       <CardHeader
         title="Loan book heat map"
-        subtitle={`Heat-map view of ${PORTFOLIO_SUMMARY.totalLoans} active loans with overnight climate-risk status.`}
+        subtitle={`Heat-map view of ${totalLoans} active loans with overnight climate-risk status.`}
         action={
           hoveredRegion ? (
             <span className="text-xs text-ink-secondary">
@@ -32,8 +41,8 @@ export function LoanBookHeatmap() {
         role="img"
         aria-label="Loan book risk heat map"
       >
-        {LOAN_CELLS.map((cell) => {
-          const region = getRegion(cell.regionId);
+        {loanCells.map((cell) => {
+          const region = regionById.get(cell.regionId);
           return (
             <button
               key={cell.id}

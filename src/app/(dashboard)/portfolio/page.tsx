@@ -3,10 +3,20 @@ import { StatCard } from "@/components/ui/StatCard";
 import { LoanBookHeatmap } from "@/components/dashboard/LoanBookHeatmap";
 import { AlertPanel } from "@/components/dashboard/AlertPanel";
 import { ScenarioChart } from "@/components/dashboard/ScenarioChart";
-import { PORTFOLIO_SUMMARY } from "@/lib/mock-data";
+import { getAlerts, getLoanCells, getPortfolioSummary, getRegions, getScenarioData } from "@/lib/data";
 import { formatTry } from "@/lib/format";
 
-export default function PortfolioPage() {
+export const dynamic = "force-dynamic";
+
+export default async function PortfolioPage() {
+  const [portfolio, loanCells, alerts, regions, scenarioData] = await Promise.all([
+    getPortfolioSummary(),
+    getLoanCells(),
+    getAlerts(),
+    getRegions(),
+    getScenarioData(),
+  ]);
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -20,25 +30,25 @@ export default function PortfolioPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label="Total exposure"
-          value={formatTry(PORTFOLIO_SUMMARY.totalExposureTry)}
-          hint={PORTFOLIO_SUMMARY.orgName}
+          value={formatTry(portfolio.totalExposureTry)}
+          hint={portfolio.orgName}
           icon={<Banknote size={15} />}
         />
         <StatCard
           label="Weighted risk"
-          value={PORTFOLIO_SUMMARY.weightedRisk.toFixed(1)}
+          value={portfolio.weightedRisk.toFixed(1)}
           hint="Exposure-adjusted score"
           icon={<Gauge size={15} />}
         />
         <StatCard
           label="Regions monitored"
-          value={String(PORTFOLIO_SUMMARY.regionsMonitored)}
+          value={String(portfolio.regionsMonitored)}
           hint="Farms, districts, portfolios"
           icon={<MapPinned size={15} />}
         />
         <StatCard
           label="High risk regions"
-          value={String(PORTFOLIO_SUMMARY.highRiskRegions)}
+          value={String(portfolio.highRiskRegions)}
           hint="Requires closer review"
           icon={<ShieldAlert size={15} />}
           tone="warning"
@@ -46,11 +56,11 @@ export default function PortfolioPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
-        <LoanBookHeatmap />
-        <AlertPanel />
+        <LoanBookHeatmap loanCells={loanCells} regions={regions} totalLoans={portfolio.totalLoans} />
+        <AlertPanel alerts={alerts} regions={regions} />
       </div>
 
-      <ScenarioChart />
+      <ScenarioChart data={scenarioData} />
     </div>
   );
 }

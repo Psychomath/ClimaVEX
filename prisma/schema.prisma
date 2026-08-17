@@ -1,0 +1,146 @@
+// ClimaVex data model — Phase 2.
+//
+// Runs on local Postgres/PostGIS via docker-compose.yml. Geodata is stored as
+// plain lat/lng floats for now (point locations only, matches what the UI
+// needs today); the DB image is PostGIS-enabled so we can move region
+// boundaries to real `geometry` columns later without a database migration,
+// only a schema one — see PLAN.md Phase 3+.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Connection URL lives in prisma.config.ts (Prisma 7 moved it out of the
+// schema file) and in src/lib/db.ts via the @prisma/adapter-pg driver adapter.
+datasource db {
+  provider = "postgresql"
+}
+
+enum RegionType {
+  FARM
+  DISTRICT
+  PORTFOLIO
+}
+
+enum AlertSeverity {
+  WARNING
+  CRITICAL
+}
+
+/// A monitored farm, district, or portfolio geography.
+model Region {
+  id                       String     @id
+  name                     String
+  type                     RegionType
+  crop                     String
+  areaHa                   Float
+  country                  String
+  district                 String
+  lat                      Float
+  lng                      Float
+  farmerName               String?
+  loansCount               Int
+  exposureTry              Float
+  expectedClimateImpactTry Float
+  capitalBufferTry         Float
+  interpretation           String     @db.Text
+  recommendedAction        String     @db.Text
+  createdAt                DateTime   @default(now())
+  updatedAt                DateTime   @updatedAt
+
+  riskScores       RiskScore[]
+  climateSnapshots ClimateSnapshot[]
+  alerts           Alert[]
+  loans            Loan[]
+  reports          Report[]
+
+  @@map("regions")
+}
+
+/// One AI risk-scoring run for a region. Time-series — a new row each time
+/// the model re-scores a region (deck: weekly retraining cadence).
+model RiskScore {
+  id         String   @id @default(cuid())
+  regionId   String
+  region     Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  score      Int
+  level      Int
+  drought    Int
+  flood      Int
+  soil       Int
+  yieldRisk  Int
+  recordedAt DateTime @default(now())
+
+  @@index([regionId, recordedAt])
+  @@map("risk_scores")
+}
+
+/// One climate-indicator reading for a region (satellite/station derived).
+model ClimateSnapshot {
+  id              String   @id @default(cuid())
+  regionId        String
+  region          Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  rainfallMm      Float
+  temperatureC    Float
+  soilMoisturePct Float
+  vegetationIndex Float
+  droughtIndex    Int
+  floodExposure   Int
+  recordedAt      DateTime @default(now())
+
+  @@index([regionId, recordedAt])
+  @@map("climate_snapshots")
+}
+
+/// A portfolio-monitoring alert (e.g. NDVI-drop cluster warning).
+model Alert {
+  id                        String        @id @default(cuid())
+  regionId                  String
+  region                    Region        @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  severity                  AlertSeverity
+  title                     String
+  description               String        @db.Text
+  affectedLoans             Int
+  clusterExposureTry        Float
+  stressTestNote            String        @db.Text
+  defaultRiskIncreaseMinPct Int
+  defaultRiskIncreaseMaxPct Int
+  createdAt                 DateTime      @default(now())
+
+  @@map("alerts")
+}
+
+/// One loan-book cell for the portfolio heat map.
+model Loan {
+  id        String   @id @default(cuid())
+  regionId  String
+  region    Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  riskLevel Int
+  createdAt DateTime @default(now())
+
+  @@map("loans")
+}
+
+/// A generated printable report.
+model Report {
+  id          String   @id
+  regionId    String
+  region      Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  title       String
+  preparedFor String
+  generatedAt DateTime @default(now())
+
+  @@map("reports")
+}
+
+/// Monte Carlo scenario projection points (2030/2050 horizon), global for now.
+model ScenarioPoint {
+  id              String @id @default(cuid())
+  month           Int    @unique
+  baseline        Float
+  drySeasonStress Float
+  floodShock      Float
+  mitigation      Float
+
+  @@map("scenario_points")
+}

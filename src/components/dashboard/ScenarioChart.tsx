@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { SCENARIO_DATA } from "@/lib/mock-data";
+import type { ScenarioPoint } from "@/lib/types";
 
 const SERIES = [
   { key: "baseline", label: "Baseline", color: "var(--color-series-1)" },
@@ -50,7 +50,7 @@ function ScenarioTooltip({
   );
 }
 
-export function ScenarioChart() {
+export function ScenarioChart({ data }: { data: ScenarioPoint[] }) {
   const [showTable, setShowTable] = useState(false);
   const gradientId = useId();
 
@@ -84,7 +84,7 @@ export function ScenarioChart() {
               </tr>
             </thead>
             <tbody>
-              {SCENARIO_DATA.filter((_, i) => i % 3 === 0).map((row) => (
+              {data.filter((_, i) => i % 3 === 0).map((row) => (
                 <tr key={row.month} className="border-b border-black/[0.04] text-ink">
                   <td className="py-2 pr-4 tabular-nums">{row.month}</td>
                   <td className="py-2 pr-4 tabular-nums">{row.baseline}</td>
@@ -99,7 +99,7 @@ export function ScenarioChart() {
       ) : (
         <div className="h-64 w-full" id={gradientId}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={SCENARIO_DATA} margin={{ top: 4, right: 12, left: -12, bottom: 0 }}>
+            <LineChart data={data} margin={{ top: 4, right: 12, left: -12, bottom: 0 }}>
               <CartesianGrid stroke="var(--color-gridline)" vertical={false} />
               <XAxis
                 dataKey="month"

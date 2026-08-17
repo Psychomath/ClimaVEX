@@ -7,12 +7,10 @@ import { FinancialImpactCard } from "@/components/dashboard/FinancialImpactCard"
 import { ScenarioChart } from "@/components/dashboard/ScenarioChart";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { RiskBadge } from "@/components/ui/RiskBadge";
-import { REGIONS, getRegion } from "@/lib/mock-data";
+import { getRegion, getRegions, getScenarioData } from "@/lib/data";
 import { formatDate, formatHectares } from "@/lib/format";
 
-export function generateStaticParams() {
-  return REGIONS.map((region) => ({ id: region.id }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function RegionDetailPage({
   params,
@@ -20,7 +18,11 @@ export default async function RegionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const region = getRegion(id);
+  const [region, regions, scenarioData] = await Promise.all([
+    getRegion(id),
+    getRegions(),
+    getScenarioData(),
+  ]);
   if (!region) notFound();
 
   return (
@@ -49,7 +51,7 @@ export default async function RegionDetailPage({
             title="Geographic risk dashboard"
             subtitle="Marker color reflects the latest region risk level"
           />
-          <RiskMap selectedRegionId={region.id} zoom={9} height={340} />
+          <RiskMap regions={regions} selectedRegionId={region.id} zoom={9} height={340} />
         </div>
         <RiskScoreCard region={region} />
       </div>
@@ -68,7 +70,7 @@ export default async function RegionDetailPage({
 
       <FinancialImpactCard region={region} />
 
-      <ScenarioChart />
+      <ScenarioChart data={scenarioData} />
 
       <Card>
         <CardHeader title="Interpretation & recommended action" />

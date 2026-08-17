@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { RiskBadge } from "@/components/ui/RiskBadge";
-import { REGIONS } from "@/lib/mock-data";
+import type { Region } from "@/lib/types";
 import { formatDate, formatHectares } from "@/lib/format";
 
 const TYPE_LABEL: Record<string, string> = {
@@ -11,7 +11,7 @@ const TYPE_LABEL: Record<string, string> = {
   portfolio: "Portfolio",
 };
 
-export function RegionsTable() {
+export function RegionsTable({ regions }: { regions: Region[] }) {
   return (
     <Card padded={false}>
       <div className="p-5 pb-0">
@@ -34,7 +34,7 @@ export function RegionsTable() {
             </tr>
           </thead>
           <tbody>
-            {REGIONS.map((region) => (
+            {regions.map((region) => (
               <tr key={region.id} className="border-b border-black/[0.04] last:border-0 hover:bg-black/[0.015]">
                 <td className="px-5 py-3">
                   <p className="font-medium text-ink">{region.name}</p>

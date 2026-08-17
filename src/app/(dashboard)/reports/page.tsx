@@ -2,10 +2,15 @@ import Link from "next/link";
 import { FileText, ChevronRight } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { RiskBadge } from "@/components/ui/RiskBadge";
-import { REPORTS, getRegion } from "@/lib/mock-data";
+import { getRegions, getReports } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
-export default function ReportsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ReportsPage() {
+  const [reports, regions] = await Promise.all([getReports(), getRegions()]);
+  const regionById = new Map(regions.map((r) => [r.id, r]));
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -26,11 +31,11 @@ export default function ReportsPage() {
 
       <Card padded={false}>
         <div className="p-5 pb-0">
-          <CardHeader title="Agricultural Climate Risk Reports" subtitle={`${REPORTS.length} reports available`} />
+          <CardHeader title="Agricultural Climate Risk Reports" subtitle={`${reports.length} reports available`} />
         </div>
         <ul>
-          {REPORTS.map((report) => {
-            const region = getRegion(report.regionId);
+          {reports.map((report) => {
+            const region = regionById.get(report.regionId);
             if (!region) return null;
             return (
               <li key={report.id} className="border-b border-black/[0.04] last:border-0">

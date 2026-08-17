@@ -2,7 +2,6 @@
 
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 import Link from "next/link";
-import { REGIONS } from "@/lib/mock-data";
 import { RISK_FILL, riskMeta } from "@/lib/risk";
 import type { Region } from "@/lib/types";
 
@@ -17,15 +16,17 @@ function markerRadius(region: Region): number {
 }
 
 export function RiskMap({
+  regions,
   selectedRegionId,
   height = 420,
   zoom = 6,
 }: {
+  regions: Region[];
   selectedRegionId?: string;
   height?: number;
   zoom?: number;
 }) {
-  const selected = REGIONS.find((r) => r.id === selectedRegionId);
+  const selected = regions.find((r) => r.id === selectedRegionId);
   const center: [number, number] = selected ? [selected.lat, selected.lng] : TURKEY_CENTER;
 
   return (
@@ -40,7 +41,7 @@ export function RiskMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        {REGIONS.map((region) => {
+        {regions.map((region) => {
           const isSelected = region.id === selectedRegionId;
           return (
             <CircleMarker

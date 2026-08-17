@@ -1,7 +1,12 @@
 import { RiskMap } from "@/components/dashboard/RiskMapLoader";
 import { RegionsTable } from "@/components/dashboard/RegionsTable";
+import { getRegions } from "@/lib/data";
 
-export default function RegionsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function RegionsPage() {
+  const regions = await getRegions();
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -12,10 +17,10 @@ export default function RegionsPage() {
       </div>
 
       <div className="rounded-xl border border-black/[0.08] bg-surface p-5 shadow-[0_1px_2px_rgba(11,11,11,0.04)]">
-        <RiskMap height={380} />
+        <RiskMap regions={regions} height={380} />
       </div>
 
-      <RegionsTable />
+      <RegionsTable regions={regions} />
     </div>
   );
 }

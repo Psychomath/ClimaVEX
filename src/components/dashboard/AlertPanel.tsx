@@ -1,17 +1,15 @@
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { ALERTS, getRegion } from "@/lib/mock-data";
 import { formatTry, formatDateTime } from "@/lib/format";
-import type { PortfolioAlert } from "@/lib/types";
+import type { PortfolioAlert, Region } from "@/lib/types";
 
 const SEVERITY_STYLE: Record<PortfolioAlert["severity"], { bg: string; border: string; icon: string; label: string }> = {
   critical: { bg: "#fbe2e2", border: "#f0aaaa", icon: "#d03b3b", label: "Critical" },
   warning: { bg: "#fdf1d8", border: "#f6d894", icon: "#a56a06", label: "Warning" },
 };
 
-function AlertCard({ alert }: { alert: PortfolioAlert }) {
+function AlertCard({ alert, region }: { alert: PortfolioAlert; region?: Region }) {
   const style = SEVERITY_STYLE[alert.severity];
-  const region = getRegion(alert.regionId);
 
   return (
     <div className="rounded-lg p-3.5" style={{ backgroundColor: style.bg, border: `1px solid ${style.border}` }}>
@@ -55,17 +53,19 @@ function AlertCard({ alert }: { alert: PortfolioAlert }) {
   );
 }
 
-export function AlertPanel() {
+export function AlertPanel({ alerts, regions }: { alerts: PortfolioAlert[]; regions: Region[] }) {
+  const regionById = new Map(regions.map((r) => [r.id, r]));
+
   return (
     <Card className="flex flex-col gap-3">
       <div className="mb-1 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-ink">Overnight alerts</h3>
         <span className="rounded-full bg-[#fbe2e2] px-2 py-0.5 text-[11px] font-medium text-[#d03b3b]">
-          {ALERTS.length} active
+          {alerts.length} active
         </span>
       </div>
-      {ALERTS.map((alert) => (
-        <AlertCard key={alert.id} alert={alert} />
+      {alerts.map((alert) => (
+        <AlertCard key={alert.id} alert={alert} region={regionById.get(alert.regionId)} />
       ))}
     </Card>
   );

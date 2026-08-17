@@ -3,10 +3,14 @@ import { StatCard } from "@/components/ui/StatCard";
 import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
 import { RiskMap } from "@/components/dashboard/RiskMapLoader";
 import { RegionsTable } from "@/components/dashboard/RegionsTable";
-import { PORTFOLIO_SUMMARY } from "@/lib/mock-data";
+import { getPortfolioSummary, getRegions } from "@/lib/data";
 import { formatTry, formatNumber } from "@/lib/format";
 
-export default function DashboardPage() {
+export const dynamic = "force-dynamic";
+
+export default async function DashboardPage() {
+  const [regions, portfolio] = await Promise.all([getRegions(), getPortfolioSummary()]);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -31,25 +35,25 @@ export default function DashboardPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label="Total exposure"
-          value={formatTry(PORTFOLIO_SUMMARY.totalExposureTry)}
-          hint={`${PORTFOLIO_SUMMARY.orgName}`}
+          value={formatTry(portfolio.totalExposureTry)}
+          hint={portfolio.orgName}
           icon={<Banknote size={15} />}
         />
         <StatCard
           label="Weighted risk"
-          value={PORTFOLIO_SUMMARY.weightedRisk.toFixed(1)}
+          value={portfolio.weightedRisk.toFixed(1)}
           hint="Exposure-adjusted score"
           icon={<Gauge size={15} />}
         />
         <StatCard
           label="Regions monitored"
-          value={String(PORTFOLIO_SUMMARY.regionsMonitored)}
+          value={String(portfolio.regionsMonitored)}
           hint="Farms, districts, portfolios"
           icon={<MapPinned size={15} />}
         />
         <StatCard
           label="High risk regions"
-          value={String(PORTFOLIO_SUMMARY.highRiskRegions)}
+          value={String(portfolio.highRiskRegions)}
           hint="Requires closer review"
           icon={<ShieldAlert size={15} />}
           tone="warning"
@@ -63,14 +67,14 @@ export default function DashboardPage() {
               <h3 className="text-sm font-semibold text-ink">Geographic risk overview</h3>
               <p className="text-xs text-ink-muted">Marker color reflects the latest region risk level</p>
             </div>
-            <span className="text-xs text-ink-muted">{formatNumber(PORTFOLIO_SUMMARY.totalLoans)} loans</span>
+            <span className="text-xs text-ink-muted">{formatNumber(portfolio.totalLoans)} loans</span>
           </div>
-          <RiskMap height={360} />
+          <RiskMap regions={regions} height={360} />
         </div>
         <ActivityFeed />
       </div>
 
-      <RegionsTable />
+      <RegionsTable regions={regions} />
     </div>
   );
 }

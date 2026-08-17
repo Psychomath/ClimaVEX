@@ -59,11 +59,34 @@ customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public 
   topbar is non-functional, "Generate assessment" / "Generate bank risk report" buttons are decorative
   pending Phase 2 API routes.
 
-## Phase 2 — Backend & data model
-- [ ] Define Prisma schema: Farm, Region, Portfolio, ClimateSnapshot, RiskScore, Alert, Report
-- [ ] API routes: regions, portfolio, risk-score, alerts, reports (REST, per deck)
-- [ ] Seed script with realistic synthetic data for demo (before real data pipeline lands)
-- [ ] Auth (institutional login/SSO shown in mockup — scope TBD, see questions)
+## Phase 2 — Backend & data model — DONE (2026-08-17)
+- [x] Define Prisma schema: Region, RiskScore, ClimateSnapshot, Alert, Loan, Report,
+      ScenarioPoint (`prisma/schema.prisma`). Geodata stored as plain lat/lng floats for
+      now; DB image is PostGIS-enabled (`postgis/postgis:16-3.4`) so boundary/geometry
+      columns can be added later without swapping databases.
+- [x] Local Postgres/PostGIS via `docker-compose.yml` (`pnpm db:up`/`db:down`)
+- [x] Hit a **Prisma 7 breaking change** mid-setup: `schema.prisma`'s datasource no longer
+      takes `url` directly. Fixed with `prisma.config.ts` + `@prisma/adapter-pg` driver
+      adapter (see `src/lib/db.ts`, `prisma/seed.ts`). Researched via Prisma's own docs
+      since this postdates training knowledge.
+- [x] API routes (REST, per deck): `/api/regions`, `/api/regions/[id]`, `/api/portfolio`,
+      `/api/alerts`, `/api/loans`, `/api/scenario`, `/api/reports`, `/api/reports/[id]`
+- [x] Seed script (`prisma/seed.ts`) loads `mock-data.ts` into Postgres — that file is now
+      seed-source-only, nothing at runtime imports it. New async DB layer: `src/lib/data.ts`.
+      Decorative-only content with no DB model (SSO card, activity feed) moved to
+      `src/lib/demo-content.ts`.
+- [x] Refactored every page to an async Server Component reading from `data.ts`, and every
+      leaf component (`RegionsTable`, `RiskMap`, `LoanBookHeatmap`, `AlertPanel`,
+      `ScenarioChart`) from importing mock constants directly to accepting data as props.
+      All pages/API routes now render `ƒ Dynamic` (verified in build output), not static —
+      correct now that data is live and will change (weekly retraining per the deck).
+- [x] Portfolio's `weightedRisk` is now **computed** from seeded regions (exposure-weighted
+      average) instead of the deck's hand-picked constant — verified live at 49.4 vs the
+      deck's 47.9; expected drift, and more defensible for a real backend.
+- [x] Auth: skipped for now (decision 2026-08-17) — single-tenant demo, no login wall. The
+      dashboard's "SSO session" card stays decorative. Revisit if this moves past demo stage.
+- [x] Verified: `pnpm lint` clean, fresh `pnpm build` clean, all 6 pages + all API routes
+      checked live against the real Postgres DB in-browser.
 
 ## Phase 3 — Data ingestion pipeline
 - [ ] Sentinel-2 imagery ingestion (via Copernicus/Sentinel Hub or Google Earth Engine)
@@ -72,7 +95,27 @@ customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public 
 - [ ] Soil & land-use data ingestion
 - [ ] IPCC climate projection data ingestion
 - [ ] Cleaning / normalization / geocoding / temporal alignment
-- [ ] Airflow DAG for scheduled refresh + retraining trigger
+- [ ] Airflow DAG for scheduled refresh + retraining trigger (deck: weekly retraining cadence)
+
+### Dataset source research (2026-08-17)
+The deck itself has no dataset download links — checked every embedded PDF hyperlink
+(only 2 exist: the team's demo screen-recording on Google Drive, and the
+clima-vex.vercel.app deployment, which is just a design reference — matches the deck's
+mockup screenshots, not a codebase to merge with. Follow its/the deck's designs, per Sahil).
+The 3 named sources need real accounts registered by Sahil before ingestion code can run:
+
+| Source | Portal | Access |
+|---|---|---|
+| Sentinel-2 imagery | [dataspace.copernicus.eu](https://dataspace.copernicus.eu/) | Free, instant — register, use OData/OpenSearch API or Copernicus Browser |
+| NASA MODIS vegetation | [earthdata.nasa.gov](https://www.earthdata.nasa.gov/) (data via [LAADS DAAC](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/MOD13A3)) | Free — needs an Earthdata Login account |
+| IPCC climate projections | [cds.climate.copernicus.eu](https://cds.climate.copernicus.eu/datasets/projections-cmip6) (CMIP6, underpins IPCC AR6) | Free — CDS account, accept per-dataset license |
+| MGM (Turkish weather stations) | [mevbis.mgm.gov.tr](https://mevbis.mgm.gov.tr/) (MEVBİS) | **Friction point** — looks request/paid-based, not a free open API. No public API found; may need a "Bilgi Edinme" request or paid product. Needs Sahil to investigate/contact MGM directly. |
+
+Soil & land-use data source still unspecified by the deck — TBD once the above are sorted.
+
+**Status: blocked on Sahil** registering accounts (Copernicus, Earthdata, CDS) and
+resolving MGM access before real ingestion code can be written. Phase 2 (backend/DB)
+does not depend on this and proceeds in parallel.
 
 ## Phase 4 — AI risk modeling
 - [ ] Feature engineering from multi-source data
@@ -80,6 +123,12 @@ customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public 
 - [ ] LSTM model: spatio-temporal risk sequence modeling
 - [ ] Combine into 5-level risk score (1 very low → 5 very high)
 - [ ] SHAP explainability outputs surfaced in API/report
+- [ ] Training-run tracking: ml-service logs loss/accuracy (and other metrics) per epoch
+      to a file/DB the training loop writes to
+- [ ] Accuracy/loss curve charts — surfaced either as a "Model Training" page in the
+      Next.js dashboard (Recharts, matches the rest of the app) or exported plots for
+      the competition report; requirement from Sahil (2026-08-17): must be able to show
+      training progress with graphs
 - [ ] Model validation against historical events; retraining loop
 
 ## Phase 5 — Financial integration

@@ -1,19 +1,16 @@
 import { riskLevelFromScore } from "./risk";
-import type {
-  ActivityItem,
-  ClimaReport,
-  LoanCell,
-  PortfolioAlert,
-  PortfolioSummary,
-  Region,
-  ScenarioPoint,
-} from "./types";
+import type { ClimaReport, LoanCell, PortfolioAlert, Region, ScenarioPoint } from "./types";
+import { ORG_NAME } from "./demo-content";
 
-// Seed data modeled on the ClimaVex TEKNOFEST 2026 pitch deck (Shahdeniz BHOS,
-// Team ID 882250). Coordinates are approximate real-world locations for the
-// named districts; financial/risk figures follow the deck's example screens.
-
-export const ORG_NAME = "Anatolian Agricultural Finance Group";
+// SEED DATA ONLY (Phase 2+) — modeled on the ClimaVex TEKNOFEST 2026 pitch deck
+// (Shahdeniz BHOS, Team ID 882250). `prisma/seed.ts` loads these constants into
+// Postgres; nothing at runtime imports this file anymore — pages read from the
+// database via `src/lib/data.ts` instead. Coordinates are approximate
+// real-world locations for the named districts; financial/risk figures follow
+// the deck's example screens.
+//
+// ORG_NAME and ACTIVITY_FEED (decorative dashboard content with no DB model
+// yet) live in `demo-content.ts`, not here.
 
 export const REGIONS: Region[] = [
   {
@@ -205,14 +202,10 @@ export const REGIONS: Region[] = [
   },
 ];
 
-export const PORTFOLIO_SUMMARY: PortfolioSummary = {
-  totalExposureTry: 147_300_000,
-  weightedRisk: 47.9,
-  regionsMonitored: REGIONS.length,
-  highRiskRegions: REGIONS.filter((r) => r.riskLevel >= 4).length,
-  totalLoans: 340,
-  orgName: ORG_NAME,
-};
+// Portfolio summary is no longer a fixed constant — `getPortfolioSummary()` in
+// data.ts computes it live from seeded regions/loans (exposure-weighted risk,
+// counts, etc.), which is why post-seed numbers drift slightly from the
+// deck's hand-picked example figures. That's expected and correct.
 
 export const ALERTS: PortfolioAlert[] = [
   {
@@ -284,40 +277,6 @@ export const SCENARIO_DATA: ScenarioPoint[] = Array.from({ length: 13 }, (_, mon
   };
 });
 
-export const ACTIVITY_FEED: ActivityItem[] = [
-  {
-    id: "activity-sso",
-    type: "login",
-    title: "Aysel Karimova",
-    subtitle: "Agricultural Credit Risk Officer",
-    description:
-      "Simulated internal-portal SSO session for Aysel with license, alerts, and pending climate reviews loaded.",
-    timestamp: "2026-04-01T05:30:00+03:00",
-    tags: [
-      { label: "SSO Authenticated", value: "Internal portal SSO" },
-      { label: "License tier", value: "Institutional Risk Pro" },
-      { label: "Active portfolio risk", value: "47.9 / 100" },
-      { label: "Overnight alerts", value: "1" },
-      { label: "Pending reviews", value: "340 active loans" },
-    ],
-  },
-  {
-    id: "activity-loan-review",
-    type: "loan-review",
-    title: "Mustafa Demir",
-    subtitle: "Karaman district — loan review workflow",
-    description:
-      "Karaman wheat loan case using crop-sensitive climate risk scoring, explainability, projections, and credit decision logging.",
-    timestamp: "2026-04-01T09:00:00+03:00",
-    tags: [
-      { label: "Applicant", value: "Mustafa Demir" },
-      { label: "Current risk", value: "64 / 100 — Medium" },
-      { label: "Data sources", value: "Satellite · MGM · Soil · IPCC" },
-      { label: "Status", value: "Application open" },
-    ],
-  },
-];
-
 export const REPORTS: ClimaReport[] = REGIONS.map((r) => ({
   id: `report-${r.id}`,
   regionId: r.id,
@@ -325,11 +284,3 @@ export const REPORTS: ClimaReport[] = REGIONS.map((r) => ({
   generatedAt: "2026-04-01",
   preparedFor: ORG_NAME,
 }));
-
-export function getRegion(id: string): Region | undefined {
-  return REGIONS.find((r) => r.id === id);
-}
-
-export function getReport(id: string): ClimaReport | undefined {
-  return REPORTS.find((r) => r.id === id);
-}
