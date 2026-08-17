@@ -88,38 +88,56 @@ customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public 
 - [x] Verified: `pnpm lint` clean, fresh `pnpm build` clean, all 6 pages + all API routes
       checked live against the real Postgres DB in-browser.
 
-## Phase 3 — Data ingestion pipeline
-- [x] **Sentinel-2 vegetation-index ingestion — DONE and LIVE (2026-08-17).**
-      `ml-service/ingest/sentinel2.py` calls the real Copernicus Statistical API (NDVI
-      evalscript) for all 6 regions; `write_snapshot.py` inserts the results as new
-      `ClimateSnapshot` rows in Postgres (time-series design — carries forward fields we
-      don't have a real source for yet rather than nulling them). **Verified end-to-end
-      live in-browser**: `/regions/karaman-mustafa-demir-wheat` now shows "Snapshot Aug 17,
-      2026" and real NDVI 0.14 (post-harvest wheat stubble — agronomically correct for
-      August), with zero frontend code changes needed since `data.ts` already read "latest
-      snapshot" generically.
-  - Debugged one real API error along the way: `resx`/`resy` were being sent in meters
-    against a CRS84 (degree-based) bbox — fixed to degree-scale values (~11m/pixel).
-  - Simplification, documented in `ingest/regions.py`: regions are sampled as a small
-    (~1-5km) bbox around their centroid, not their true (much larger, for
-    districts/portfolios) extent — we don't have real parcel/administrative boundaries.
+## Phase 3 — Data ingestion pipeline — CORE INGESTION DONE and LIVE (2026-08-17)
+- [x] **Sentinel-2 vegetation-index ingestion.** `ingest/sentinel2.py` calls the real
+      Copernicus Statistical API (NDVI evalscript) for all 6 regions. **Verified live**:
+      `/regions/karaman-mustafa-demir-wheat` shows real NDVI 0.14 (post-harvest wheat
+      stubble — correct for August).
+  - Debugged: `resx`/`resy` were sent in meters against a CRS84 (degree) bbox — fixed to
+    degree-scale (~11m/pixel).
+- [x] **ERA5 reanalysis ingestion (MGM substitute).** `ingest/era5.py` +
+      `ingest/parse_era5.py` + `ingest/run_era5_ingestion.py`. **Verified live for all 6
+      regions**: real temperature/rainfall/soil-moisture written to Postgres. Result is
+      physically coherent — zero rainfall everywhere (peak Turkish summer drought),
+      Şanlıurfa hottest at 33.9°C (GAP region, correct), soil moisture critically low.
+      `/regions/sanliurfa-cotton-zone` confirmed showing these real values live.
+  - Debugged two real bugs: (1) CDS requires manually accepting each dataset's license on
+    their website first (403 "required licences not accepted") — not fixable via API,
+    Sahil clicked Accept on both ERA5's and CMIP6's license pages. (2) Region bboxes
+    (~0.02°, tuned for Sentinel-2's fine resolution) were smaller than ERA5's native 0.25°
+    grid, cropping to zero data points — padded to a 0.3° minimum. (3) Windows' default
+    console codepage (cp1252) crashed on Turkish region names ("İzmir", "Şanlıurfa") —
+    forced UTF-8 stdout.
+  - Soil moisture unit conversion documented in `parse_era5.py`: ERA5 gives volumetric
+    water content (m³/m³), normalized to our 0-100 scale against generic wilting-point/
+    field-capacity constants (0.10/0.40) since we don't have soil-type-specific data —
+    an approximation, not exact; may explain the uniformly-low readings across regions.
+- [x] **CMIP6 raw data retrieval — proven working**, `ingest/cmip6.py` +
+      `ingest/parse_cmip6.py`. Pulls both SSP2-4.5 and SSP5-8.5 per Sahil's decision.
+      Verified: real 2030 monthly temperature + precipitation for Karaman, showing a
+      physically correct seasonal cycle (cold dry winters ~3-7°C, hot dry summers up to
+      31°C, rain concentrated Nov-Dec, near-zero Jul-Sep).
+  - Debugged: requesting `near_surface_air_temperature` + `precipitation` together in one
+    `variable` list silently dropped one of them (no error) — fixed by requesting each
+    variable in its own API call. Also needed the same grid-padding fix as ERA5, but
+    coarser (~2° minimum, matching the MPI-ESM1-2-LR model's native resolution).
+  - **Deliberately NOT wired into `scenario_points` yet.** Turning "12 months of raw
+    temp+precip" into the deck's 0-100 baseline/dry-season-stress/flood-shock/mitigation
+    risk-score chart is a modeling decision (how do the variables combine into a score?
+    what does "mitigation" even mean against a raw climate projection, which has no
+    policy-intervention concept?) — that's Phase 5 (financial/Monte Carlo integration)
+    territory with real design thought needed, not an ingestion detail. See
+    `parse_cmip6.py`'s docstring for the same reasoning.
 - [ ] NASA MODIS vegetation ingestion — token in hand, not yet built (Sentinel-2 already
       covers vegetation index; MODIS would add a longer-baseline cross-check — lower priority)
-- [x] ~~MGM weather station data ingestion~~ → **ERA5 reanalysis ingestion** — code written
-      (`ingest/era5.py`), **blocked on Sahil accepting CDS's license terms** (a required
-      manual step on their site, can't be done via API): visit
-      https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=download#manage-licences
-      and click Accept. Confirmed via a real submitted request that hit exactly this wall
-      (403 "required licences not accepted"), not a code bug.
-- [ ] Soil & land-use data ingestion — source still unspecified by the deck
-- [x] IPCC/CMIP6 ingestion — code written (`ingest/cmip6.py`, pulls both SSP2-4.5 and
-      SSP5-8.5 per Sahil's decision), **same CDS license-acceptance blocker**: visit
-      https://cds.climate.copernicus.eu/datasets/projections-cmip6?tab=download#manage-licences
-      and click Accept. Once both licenses are accepted, still need: NetCDF parsing +
-      Postgres write-back for these two (not written yet — didn't want to commit untested
-      code for a step I couldn't actually run against real downloads).
-- [ ] Cleaning / normalization / geocoding / temporal alignment
-- [ ] Airflow DAG for scheduled refresh + retraining trigger (deck: weekly retraining cadence)
+- [ ] Soil & land-use data ingestion — source still unspecified by the deck; would also let
+      us replace `parse_era5.py`'s generic wilting-point/field-capacity constants with
+      real soil-type-specific values
+- [ ] Cleaning / normalization / geocoding / temporal alignment (beyond what each
+      ingestion script already does per-run)
+- [ ] Airflow DAG for scheduled refresh + retraining trigger (deck: weekly retraining
+      cadence) — right now each ingestion script is run manually; this is what would make
+      it actually continuous
 
 ### Dataset source research (2026-08-17)
 The deck itself has no dataset download links — checked every embedded PDF hyperlink

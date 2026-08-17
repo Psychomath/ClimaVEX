@@ -9,3 +9,5 @@ requests>=2.32
 python-dotenv>=1.0
 cdsapi>=0.7
 psycopg2-binary>=2.9
+xarray>=2024.9
+netCDF4>=1.7

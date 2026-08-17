@@ -9,12 +9,19 @@ background/scheduled job, not inline with a user-facing request.
 
 from __future__ import annotations
 
+import sys
+
+# Windows' default console codepage (cp1252) can't encode Turkish region
+# names (e.g. "İzmir", "Şanlıurfa") — force UTF-8 stdout so prints don't crash.
+if sys.platform == "win32":
+    sys.stdout.reconfigure(encoding="utf-8")
+
 import os
 from pathlib import Path
 
 import cdsapi
 
-from .regions import REGIONS, Region, bbox
+from .regions import REGIONS, Region
 
 ARTIFACTS_DIR = Path(__file__).resolve().parent.parent / "artifacts" / "era5"
 
@@ -28,10 +35,21 @@ def get_client() -> cdsapi.Client:
     return cdsapi.Client(url="https://cds.climate.copernicus.eu/api", key=os.environ["CDS_API_KEY"])
 
 
+# ERA5's native grid is 0.25° — a region's Sentinel-2-tuned bbox (as small as
+# ~0.02°) can crop to zero grid points, which MARS rejects outright. Pad up
+# to a safe minimum so at least one real grid cell always falls inside.
+ERA5_MIN_HALF_WIDTH_DEG = 0.3
+
+
 def area_for(region: Region) -> list[float]:
     """CDS area format is [North, West, South, East]."""
-    min_lng, min_lat, max_lng, max_lat = bbox(region)
-    return [max_lat, min_lng, min_lat, max_lng]
+    half_width = max(region.half_width_deg, ERA5_MIN_HALF_WIDTH_DEG)
+    return [
+        region.lat + half_width,
+        region.lng - half_width,
+        region.lat - half_width,
+        region.lng + half_width,
+    ]
 
 
 def request_region(client: cdsapi.Client, region: Region, year: str, month: str, days: list[str]) -> Path:
@@ -55,17 +73,23 @@ def request_region(client: cdsapi.Client, region: Region, year: str, month: str,
     return target
 
 
-if __name__ == "__main__":
-    import sys
+def ingest_all(year: str, month: str, days: list[str]) -> dict[str, Path]:
+    client = get_client()
+    results = {}
+    for region in REGIONS:
+        print(f"Requesting ERA5 for {region.name}...")
+        results[region.id] = request_region(client, region, year, month, days)
+    return results
 
+
+if __name__ == "__main__":
     from dotenv import load_dotenv
 
     load_dotenv("../.env")
-    client = get_client()
 
-    # Test request: one region, a handful of recent days, to validate the
-    # request shape before submitting all 6 regions.
-    region = REGIONS[0]
-    print(f"Requesting ERA5 for {region.name}...")
-    path = request_region(client, region, "2026", "07", [f"{d:02d}" for d in range(20, 26)])
-    print(f"Downloaded to {path}")
+    # Most recent available full period within a single month, matching the
+    # Sentinel-2 ingestion's ~30-day lookback (kept to one calendar month to
+    # avoid the request-shape complexity of spanning a month boundary).
+    paths = ingest_all("2026", "08", [f"{d:02d}" for d in range(1, 17)])
+    for region_id, path in paths.items():
+        print(f"{region_id}: {path}")

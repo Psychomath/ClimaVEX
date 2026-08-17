@@ -69,37 +69,57 @@ def insert_snapshot(cur, region_id: str, values: dict) -> None:
     )
 
 
-def write_ndvi_results(ndvi_results: dict[str, dict]) -> list[str]:
-    """ndvi_results: {region_id: Statistical API response dict}. Returns the
-    list of region ids successfully written."""
+DEFAULT_SNAPSHOT = {
+    "rainfallMm": 0,
+    "temperatureC": 0,
+    "soilMoisturePct": 0,
+    "vegetationIndex": 0,
+    "droughtIndex": 0,
+    "floodExposure": 0,
+}
+
+
+def write_partial_updates(field_updates: dict[str, dict]) -> list[str]:
+    """field_updates: {region_id: {field_name: value, ...}} — only the fields
+    a given ingestion run actually has real values for. Everything else is
+    carried forward from that region's previous snapshot. Returns the list of
+    region ids successfully written."""
     written = []
     conn = get_connection()
     try:
         with conn:
             with conn.cursor() as cur:
                 for region in REGIONS:
-                    result = ndvi_results.get(region.id)
-                    if not result or "error" in result:
+                    updates = field_updates.get(region.id)
+                    if not updates:
                         continue
-                    try:
-                        mean_ndvi = result["data"][0]["outputs"]["default"]["bands"]["B0"]["stats"]["mean"]
-                    except (KeyError, IndexError):
-                        continue
-
-                    previous = latest_snapshot(cur, region.id) or {
-                        "rainfallMm": 0,
-                        "temperatureC": 0,
-                        "soilMoisturePct": 0,
-                        "vegetationIndex": 0,
-                        "droughtIndex": 0,
-                        "floodExposure": 0,
-                    }
-                    values = {**previous, "vegetationIndex": round(float(mean_ndvi), 4)}
+                    previous = latest_snapshot(cur, region.id) or DEFAULT_SNAPSHOT
+                    values = {**previous, **updates}
                     insert_snapshot(cur, region.id, values)
                     written.append(region.id)
     finally:
         conn.close()
     return written
+
+
+def write_ndvi_results(ndvi_results: dict[str, dict]) -> list[str]:
+    """ndvi_results: {region_id: Statistical API response dict}."""
+    updates = {}
+    for region_id, result in ndvi_results.items():
+        if not result or "error" in result:
+            continue
+        try:
+            mean_ndvi = result["data"][0]["outputs"]["default"]["bands"]["B0"]["stats"]["mean"]
+        except (KeyError, IndexError):
+            continue
+        updates[region_id] = {"vegetationIndex": round(float(mean_ndvi), 4)}
+    return write_partial_updates(updates)
+
+
+def write_era5_results(era5_indicators: dict[str, dict]) -> list[str]:
+    """era5_indicators: {region_id: {temperatureC, rainfallMm, soilMoisturePct}}
+    as produced by parse_era5.parse_era5_snapshot()."""
+    return write_partial_updates(era5_indicators)
 
 
 if __name__ == "__main__":
