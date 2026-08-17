@@ -1,0 +1,109 @@
+# ClimaVex — Build Plan
+
+Source: `ClimaVex.pptx.pdf` (TEKNOFEST 2026 Finansal Teknolojiler Yarışması, Team Shahdeniz BHOS).
+This file is the working to-do list. Check items off as we go.
+
+## Product summary
+AI-powered agricultural climate-risk platform. Ingests satellite/weather/soil/climate
+data, produces a 5-level risk score per farm/region, and converts that score into
+financial actions: credit risk, insurance pricing, subsidy allocation. Target
+customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public bodies.
+
+## Target architecture (per the deck)
+- Frontend: Next.js 15 + React + TypeScript + Tailwind + Leaflet + Recharts
+- Backend: Next.js API Routes + Prisma ORM
+- DB: PostgreSQL/PostGIS (Neon serverless)
+- ML: XGBoost + LSTM, SHAP explainability
+- Data pipeline: Apache Airflow (scheduled retraining)
+- Deployment: Docker
+
+## Phase 0 — Project setup
+- [x] Decide MVP-first vs full-pipeline-first build order → MVP UI first (2026-08-17)
+- [x] Scaffold Next.js + TypeScript + Tailwind app (2026-08-17) — **Next.js 16.3.1**, not
+      15 as the deck says; 16 is current stable as of this build. Flagged to Sahil, kept
+      as-is unless told to pin to 15. App Router, `src/` dir, pnpm, ESLint, ready at repo root.
+- [x] Repo hygiene: `.gitignore` merged (Next.js defaults + keeps `ClimaVex.pptx.pdf`
+      ignored), ESLint config present from scaffold. `README.md`/CI still to fill in later.
+- [ ] Set up Prisma + Postgres/PostGIS schema (farms, regions, portfolios, risk scores, alerts)
+      — deferred to Phase 2; Phase 1 UI runs on mock data, no DB needed yet
+- [ ] Set up Neon (or local Postgres via Docker) for dev DB — deferred to Phase 2
+
+## Phase 1 — MVP UI (matches deck mockups, seeded/mock data) — DONE (2026-08-17)
+- [x] Dashboard shell: nav (Dashboard, Regions, Portfolio, Reports), header, search
+- [x] Geographic risk map (Leaflet, `RiskMap`/`RiskMapLoader`) — region markers colored by risk level
+- [x] Risk score card component — 64/100 gauge + drought/flood/soil/yield sub-scores (`RiskScoreCard`)
+- [x] Portfolio risk overview — total exposure, weighted risk, monitored regions, high-risk count
+- [x] Loan-book heat map (`LoanBookHeatmap`, 340 cells) + alert panel (`AlertPanel`, NDVI-drop cluster alert)
+- [x] Scenario projection chart (Recharts, `ScenarioChart`) — baseline / dry-season / flood-shock /
+      mitigation lines, 12-month horizon, legend + tooltip + table-view fallback, dataviz-skill palette
+- [x] Region management table (`RegionsTable`) + per-region detail page (`/regions/[id]`)
+- [x] Report preview page (`/reports`, `/reports/[id]`) — bank-style climate risk report layout, printable
+- [x] EN/TR toggle button in the topbar (visual toggle only — no i18n strings wired yet)
+- Data layer: `src/lib/types.ts`, `mock-data.ts` (6 regions modeled on deck examples: Mustafa Demir
+  Wheat Farm/Karaman, Antalya Greenhouse, İzmir Olive, Konya Wheat District, Şanlıurfa Cotton Zone,
+  Central Anatolia Mixed Portfolio), `risk.ts` (5-level scale), `format.ts`.
+- Verified: `pnpm lint` clean, `pnpm build` succeeds (static + SSG for all region/report routes),
+  dev server checked in-browser on all 6 screens (dashboard, regions list, region detail, portfolio,
+  reports list, report detail).
+- Known gaps to revisit later: no real auth/SSO (dashboard's SSO card is decorative), search bar in
+  topbar is non-functional, "Generate assessment" / "Generate bank risk report" buttons are decorative
+  pending Phase 2 API routes.
+
+## Phase 2 — Backend & data model
+- [ ] Define Prisma schema: Farm, Region, Portfolio, ClimateSnapshot, RiskScore, Alert, Report
+- [ ] API routes: regions, portfolio, risk-score, alerts, reports (REST, per deck)
+- [ ] Seed script with realistic synthetic data for demo (before real data pipeline lands)
+- [ ] Auth (institutional login/SSO shown in mockup — scope TBD, see questions)
+
+## Phase 3 — Data ingestion pipeline
+- [ ] Sentinel-2 imagery ingestion (via Copernicus/Sentinel Hub or Google Earth Engine)
+- [ ] NASA MODIS vegetation data ingestion
+- [ ] MGM weather station data ingestion
+- [ ] Soil & land-use data ingestion
+- [ ] IPCC climate projection data ingestion
+- [ ] Cleaning / normalization / geocoding / temporal alignment
+- [ ] Airflow DAG for scheduled refresh + retraining trigger
+
+## Phase 4 — AI risk modeling
+- [ ] Feature engineering from multi-source data
+- [ ] XGBoost model(s): drought / flood / soil degradation / yield prediction
+- [ ] LSTM model: spatio-temporal risk sequence modeling
+- [ ] Combine into 5-level risk score (1 very low → 5 very high)
+- [ ] SHAP explainability outputs surfaced in API/report
+- [ ] Model validation against historical events; retraining loop
+
+## Phase 5 — Financial integration
+- [ ] Risk score → credit risk (default probability) conversion logic
+- [ ] Risk score → insurance premium pricing logic
+- [ ] Risk score → subsidy allocation logic
+- [ ] Monte Carlo simulation: 2030 & 2050 scenario financial impact
+
+## Phase 6 — Test & validate
+- [ ] Backtest against historical disaster/loss data
+- [ ] User testing with sample bank/insurer workflows
+
+## Phase 7 — Pilot & packaging
+- [ ] Dockerize full stack (frontend + API + DB + pipeline)
+- [ ] Deployment target decision (Vercel + Neon? self-hosted?)
+- [ ] Pilot scope with a partner bank (per deck: "tarım bankasıyla saha pilotu")
+
+## Decisions (locked in with Sahil, 2026-08-17)
+1. **Build order:** MVP UI first, with realistic mock/seeded data — matches the deck's
+   dashboard/map/heatmap/chart mockups. Real ML pipeline wired in after.
+2. **Data access:** Some/all of Sentinel-2 / NASA MODIS / MGM / IPCC access is already
+   available — confirm exact credentials/accounts when we reach Phase 3.
+3. **ML stack:** Separate Python service (FastAPI) for XGBoost & LSTM training/inference,
+   called by Next.js API routes over REST — matches the deck's API-based risk-score sharing.
+4. **Hosting/dev infra:** Local Docker dev for now (Postgres/PostGIS via Docker Compose).
+   Vercel/Neon deployment deferred until pilot-ready.
+
+## Repo layout (planned)
+```
+ClimaVEX/
+├── app/                # Next.js 15 frontend (App Router)
+├── ml-service/         # Python FastAPI service (XGBoost/LSTM) — added in Phase 3/4
+├── prisma/             # Prisma schema + migrations
+├── docker-compose.yml  # Postgres/PostGIS (+ ml-service later)
+├── PLAN.md
+└── README.md
+```

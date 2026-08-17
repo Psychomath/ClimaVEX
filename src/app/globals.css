@@ -1,0 +1,88 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --background: #f9f9f7;
+  --foreground: #0b0b0b;
+
+  /* Brand */
+  --color-brand-50: #edfaf6;
+  --color-brand-100: #d2f2e8;
+  --color-brand-200: #a4e4d1;
+  --color-brand-500: #14a887;
+  --color-brand-600: #0f8a70;
+  --color-brand-700: #0c6d59;
+  --color-brand-900: #073d32;
+
+  /* Chart chrome / ink (dataviz skill palette) */
+  --color-surface: #fcfcfb;
+  --color-page: #f9f9f7;
+  --color-ink: #0b0b0b;
+  --color-ink-secondary: #52514e;
+  --color-ink-muted: #898781;
+  --color-gridline: #e1e0d9;
+  --color-axis: #c3c2b7;
+  --color-border-hairline: rgba(11, 11, 11, 0.1);
+
+  /* Categorical (fixed order) */
+  --color-series-1: #2a78d6; /* blue */
+  --color-series-2: #eb6834; /* orange */
+  --color-series-3: #1baf7a; /* aqua */
+  --color-series-4: #eda100; /* yellow */
+
+  /* Status / risk scale (fixed, never themed) */
+  --color-risk-1: #006300; /* very low */
+  --color-risk-2: #0ca30c; /* low */
+  --color-risk-3: #fab219; /* medium */
+  --color-risk-4: #ec835a; /* high */
+  --color-risk-5: #d03b3b; /* very high */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-brand-50: var(--color-brand-50);
+  --color-brand-100: var(--color-brand-100);
+  --color-brand-200: var(--color-brand-200);
+  --color-brand-500: var(--color-brand-500);
+  --color-brand-600: var(--color-brand-600);
+  --color-brand-700: var(--color-brand-700);
+  --color-brand-900: var(--color-brand-900);
+
+  --color-surface: var(--color-surface);
+  --color-page: var(--color-page);
+  --color-ink: var(--color-ink);
+  --color-ink-secondary: var(--color-ink-secondary);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-gridline: var(--color-gridline);
+  --color-axis: var(--color-axis);
+}
+
+body {
+  background: var(--color-page);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+::selection {
+  background: var(--color-brand-100);
+}
+
+/* Leaflet container needs an explicit height; Tailwind utility classes set it per-use */
+.leaflet-container {
+  font-family: inherit;
+  background: var(--color-surface);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 0.75rem;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
