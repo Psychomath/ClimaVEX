@@ -99,3 +99,21 @@ export interface ClimaReport {
   generatedAt: string;
   preparedFor: string;
 }
+
+export interface TrainingRun {
+  trainedAt: string;
+  status: string;
+  note: string;
+  features: string[];
+  numSamples: number;
+  numTrainSamples: number;
+  numValidationSamples: number;
+  bestIteration: number;
+  rounds: number[];
+  trainLoss: number[];
+  validationLoss: number[];
+  trainAccuracy: number[];
+  validationAccuracy: number[];
+  finalValidationAccuracy: number;
+  featureImportance: Record<string, number>;
+}

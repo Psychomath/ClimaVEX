@@ -118,18 +118,37 @@ resolving MGM access before real ingestion code can be written. Phase 2 (backend
 does not depend on this and proceeds in parallel.
 
 ## Phase 4 — AI risk modeling
-- [ ] Feature engineering from multi-source data
-- [ ] XGBoost model(s): drought / flood / soil degradation / yield prediction
-- [ ] LSTM model: spatio-temporal risk sequence modeling
-- [ ] Combine into 5-level risk score (1 very low → 5 very high)
+- [x] **Proof-of-concept started (2026-08-17), on synthetic data.** Autonomous decision
+      (Sahil was away, told me to proceed without asking): Phase 3 real ingestion is
+      blocked on dataset accounts, but the training + metrics-logging + accuracy/loss-curve
+      pipeline Sahil explicitly asked for didn't need to wait — built and demonstrated it
+      now on synthetic data generated from the 6 seeded regions' climate patterns, clearly
+      labeled `SYNTHETIC_PLACEHOLDER` everywhere (train.py docstring, metrics JSON, and a
+      banner on the `/model` dashboard page). **Swap `generate_synthetic_dataset()` in
+      `ml-service/train.py` for a real data loader once Phase 3 lands — nothing else in
+      the pipeline (training loop, metrics logging, FastAPI serving, dashboard charts)
+      should need to change.**
+- [x] `ml-service/` — separate Python service per the locked-in decision, venv-based
+      (Python 3.14 confirmed compatible with xgboost/fastapi/sklearn/pandas/numpy)
+  - [x] `train.py`: synthetic dataset generator (4000 samples, jittered around the 6
+        region archetypes) → XGBoost multiclass classifier (5 risk levels) → per-round
+        train/validation loss (mlogloss) + accuracy (1-merror) logged to
+        `artifacts/latest-training-run.json`; model saved to `artifacts/model.json`.
+        Verified run: 86.3% validation accuracy, best iteration 19/40 (early stopping).
+  - [x] `app/main.py`: FastAPI service (`/health`, `/score`) serving the trained model —
+        verified live: scoring the Karaman wheat farm's real seeded climate indicators
+        through it returns risk level 3 (Medium), matching the seeded data exactly.
+  - [ ] Not yet wired: Next.js API routes don't call this service yet (still reads
+        risk scores from Postgres, seeded from the deck's numbers) — that wiring is real
+        Phase 5 (financial integration) territory once real training data exists.
+- [x] Accuracy/loss curve charts — built as a **"Model" page in the Next.js dashboard**
+      (`/model`, `TrainingCurveChart.tsx`), matching `ScenarioChart`'s styling/palette.
+      Shows both curves, final accuracy, sample counts, best iteration, and gain-based
+      feature importance. Verified live in-browser.
+- [ ] Feature engineering from real multi-source data (Phase 3 blocked)
+- [ ] LSTM model: spatio-temporal risk sequence modeling (not started — XGBoost only so far)
 - [ ] SHAP explainability outputs surfaced in API/report
-- [ ] Training-run tracking: ml-service logs loss/accuracy (and other metrics) per epoch
-      to a file/DB the training loop writes to
-- [ ] Accuracy/loss curve charts — surfaced either as a "Model Training" page in the
-      Next.js dashboard (Recharts, matches the rest of the app) or exported plots for
-      the competition report; requirement from Sahil (2026-08-17): must be able to show
-      training progress with graphs
-- [ ] Model validation against historical events; retraining loop
+- [ ] Model validation against historical events; retraining loop (Airflow, weekly cadence)
 
 ## Phase 5 — Financial integration
 - [ ] Risk score → credit risk (default probability) conversion logic

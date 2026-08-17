@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Python service — not part of the TS/ESLint project.
+    "ml-service/**",
   ]),
 ]);
 

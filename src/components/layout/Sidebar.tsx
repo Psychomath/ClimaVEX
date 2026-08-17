@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Map, Briefcase, FileText } from "lucide-react";
+import { LayoutDashboard, Map, Briefcase, FileText, Cpu } from "lucide-react";
 import { ClimaVexLogo } from "@/components/ui/ClimaVexLogo";
 import { cn } from "@/lib/cn";
 
@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { href: "/regions", label: "Regions", icon: Map },
   { href: "/portfolio", label: "Portfolio", icon: Briefcase },
   { href: "/reports", label: "Reports", icon: FileText },
+  { href: "/model", label: "Model", icon: Cpu },
 ];
 
 export function Sidebar() {

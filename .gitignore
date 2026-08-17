@@ -43,3 +43,9 @@ next-env.d.ts
 
 # project-local reference files (not part of the repo)
 /reference/
+
+# ml-service (Python)
+ml-service/.venv/
+ml-service/__pycache__/
+ml-service/**/__pycache__/
+ml-service/*.pyc
