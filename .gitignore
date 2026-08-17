@@ -51,3 +51,4 @@ ml-service/.venv/
 # Raw downloaded imagery/reanalysis/projection data — large, regenerable, not source
 ml-service/artifacts/era5/
 ml-service/artifacts/cmip6/
+ml-service/artifacts/modis/

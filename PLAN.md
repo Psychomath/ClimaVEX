@@ -182,12 +182,30 @@ just coded.
        **every** `COPY` in the file, not just the last one.
   - Second triggered run (after all 5 fixes): succeeded end-to-end in ~5 minutes, matching
     the manual-script runtime — Airflow adds zero overhead once actually working correctly.
-- [ ] NASA MODIS vegetation ingestion — token in hand, not built. AppEEARS (the convenient
-      point-extraction route) needs Sahil's actual Earthdata username/password (Basic
-      Auth) — confirmed the bearer token alone gets a 403. Declined to ask for a raw
-      password; the token-only alternative (direct CMR query + raw HDF parsing) is a large
-      task for something Sentinel-2 already covers (vegetation index), just with a shorter
-      history. **Explicitly deferred by Sahil's decision** (2026-08-17), not a bug.
+- [x] **NASA MODIS vegetation ingestion — DONE, built via the token-only route** (2026-08-17,
+      after Sahil asked to revisit it). AppEEARS (the convenient point-extraction tool)
+      still needs actual Earthdata username/password — declined to ask for that — so this
+      goes around it entirely: `ingest/modis.py` queries NASA's public CMR catalog for the
+      MOD13A3 (1km monthly NDVI) granule covering each region, downloads it directly from
+      LP DAAC Cloud with the bearer token (confirmed: unlike AppEEARS, direct LP DAAC
+      downloads accept it fine), and `ingest/parse_modis.py` parses the legacy HDF4-EOS
+      format with `pyhdf` — which, contrary to its Windows-install reputation, just worked.
+  - Real sinusoidal-grid math (MODIS's own tiling projection, not the lat/lon a
+    region is stored in) verified against an actual downloaded granule: all 6 regions
+    fall into just 2 tiles (h20v05, h21v05) covering the whole of Turkey, so only 2
+    granule downloads needed total, not 6.
+  - Debugged one real gotcha: MODIS's `scale_factor` attribute is a **divisor**
+    (raw ÷ scale_factor = NDVI), not a multiplier like NetCDF's usual CF convention —
+    using it as a multiplier first gave nonsense values (~20 million instead of ~0.2).
+  - **Cross-validated against Sentinel-2's real readings for the same regions/period**
+    (not just "a number came out"): Antalya 0.1993 (MODIS) vs 0.1977 (Sentinel-2),
+    Şanlıurfa 0.1694 vs 0.1696 — near-identical. Central Anatolia diverges more (0.40 vs
+    0.20), explainable: it's a 670,000ha region where MODIS's 1km centroid pixel and
+    Sentinel-2's small sample bbox can land on different land cover.
+  - Not yet wired into Postgres/the dashboard — built and proven as a standalone,
+    verified pipeline (same scope boundary as CMIP6's raw-data proof). Wiring it in as a
+    genuine second vegetation-index source (vs. just replacing Sentinel-2's number) needs
+    a small schema addition — ask Sahil before doing that migration.
 - [ ] Soil & land-use data ingestion — source still unspecified by the deck; the obvious
       free option (ISRIC SoilGrids) was confirmed down (direct connection test timed out,
       matches their own status page). **Explicitly deferred by Sahil's decision**
