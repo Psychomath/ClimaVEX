@@ -88,7 +88,11 @@ customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public 
 - [x] Verified: `pnpm lint` clean, fresh `pnpm build` clean, all 6 pages + all API routes
       checked live against the real Postgres DB in-browser.
 
-## Phase 3 — Data ingestion pipeline — CORE INGESTION DONE and LIVE (2026-08-17)
+## Phase 3 — Data ingestion pipeline — DONE (2026-08-17)
+Complete except two explicitly-deferred items (MODIS, soil data — Sahil's calls, not
+blockers; see below). Everything else — real ingestion, validation, temporal alignment,
+and genuinely automated weekly scheduling via Airflow — is built and proven live, not
+just coded.
 - [x] **Sentinel-2 vegetation-index ingestion.** `ingest/sentinel2.py` calls the real
       Copernicus Statistical API (NDVI evalscript) for all 6 regions. **Verified live**:
       `/regions/karaman-mustafa-demir-wheat` shows real NDVI 0.14 (post-harvest wheat
@@ -128,16 +132,68 @@ customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public 
     policy-intervention concept?) — that's Phase 5 (financial/Monte Carlo integration)
     territory with real design thought needed, not an ingestion detail. See
     `parse_cmip6.py`'s docstring for the same reasoning.
-- [ ] NASA MODIS vegetation ingestion — token in hand, not yet built (Sentinel-2 already
-      covers vegetation index; MODIS would add a longer-baseline cross-check — lower priority)
-- [ ] Soil & land-use data ingestion — source still unspecified by the deck; would also let
-      us replace `parse_era5.py`'s generic wilting-point/field-capacity constants with
-      real soil-type-specific values
-- [ ] Cleaning / normalization / geocoding / temporal alignment (beyond what each
-      ingestion script already does per-run)
-- [ ] Airflow DAG for scheduled refresh + retraining trigger (deck: weekly retraining
-      cadence) — right now each ingestion script is run manually; this is what would make
-      it actually continuous
+- [x] **Cleaning / validation layer.** `ingest/validate.py` — plausible-range clamping
+      (physical limits, e.g. NDVI∈[-1,1], temp∈[-30,55]°C) applied to every value before
+      it reaches Postgres, logging whenever a value actually gets clamped. Also fixed
+      **temporal alignment**: Sentinel-2 and ERA5 used to write two separate partial
+      snapshot rows per region per cycle; `ingest/run_full_ingestion.py` now fetches both,
+      merges them into one dict, and writes ONE combined row per region per cycle —
+      verified in Postgres (single row, both real NDVI and real weather fields together,
+      same timestamp).
+- [x] **Airflow DAG for scheduled ingestion — built, deployed, and PROVEN END-TO-END via a
+      real triggered run** (2026-08-17), not just a manually-run script:
+      `airflow/climavex_weekly_ingestion` (`schedule="@weekly"`, matches the deck's stated
+      cadence), running `ingest.run_full_ingestion` inside a Docker container built from
+      `airflow/Dockerfile`. **Verified: triggered via `airflow dags trigger`, ran for real
+      against live Sentinel-2 + ERA5 APIs, state=success, and fresh combined snapshot rows
+      for all 6 regions landed in Postgres with zero manual intervention beyond the
+      trigger itself** (`recordedAt` timestamps confirmed matching the run).
+  - This took real debugging — five distinct failures, each a genuine bug, in sequence:
+    1. **GitHub rate-limited** `raw.githubusercontent.com` (429) when the Dockerfile tried
+       to fetch Airflow's published dependency-constraints file at build time — confirmed
+       via a direct `curl` from the host too, not Docker-specific. Dropped the constraints
+       file; added `pip check` at the end of the install step as a safety net instead.
+    2. That safety net immediately caught a real conflict: `ml-service`'s unpinned
+       `pandas>=2.2` pulled pandas 3.0.5, which broke `apache-airflow-providers-snowflake`
+       and `-google` — both bundled in the *default* `apache/airflow` image and both
+       pinned to `pandas<2.2`, even though this project uses neither provider. Root fix
+       (not just a version pin): switched the base image to the **`-slim`** variant, which
+       doesn't bundle unrelated community providers at all.
+    3. Wrong image tag format on the first slim attempt (`2.10.4-python3.12-slim` — doesn't
+       exist; Airflow's actual convention is `slim-2.10.4-python3.12`, prefix first).
+    4. **Looked like a hang, wasn't quite what it seemed**: `airflow standalone`'s default
+       SQLite metadata backend appeared to freeze for 2+ minutes with zero new log output
+       mid RBAC-permission-seed. `docker top` revealed the real state: webserver/scheduler/
+       triggerer processes were all actually healthy and gunicorn workers were `[ready]` —
+       `docker logs` was just showing a stale buffered stream, not reality. Root cause was
+       real regardless: SQLite can't handle `standalone` mode's several concurrent
+       processes writing to one file well (confirmed independently — it happened again,
+       identically, on a second fresh attempt). Fixed properly with a **dedicated Postgres
+       container for Airflow's own metadata** (`airflow-db` service, separate from the
+       app's `db`), not just "wait longer."
+    5. First real triggered run failed in 11 seconds (too fast to be a live-API issue) with
+       `PermissionError: [Errno 13] Permission denied: '/opt/ml-service/artifacts'`. Root
+       cause: Docker's `COPY` instruction always writes as **root** during the build
+       regardless of the active `USER` directive (that only governs `RUN`/`CMD`) — the
+       *first* `COPY` in the Dockerfile (`requirements.txt`, no `--chown`) silently left
+       the parent `/opt/ml-service` directory root-owned, which blocked the non-root
+       `airflow` user from creating *any* new subdirectory under it later — including one
+       explicitly `--chown`'d in a later `COPY`. Fixed by adding `--chown=airflow:root` to
+       **every** `COPY` in the file, not just the last one.
+  - Second triggered run (after all 5 fixes): succeeded end-to-end in ~5 minutes, matching
+    the manual-script runtime — Airflow adds zero overhead once actually working correctly.
+- [ ] NASA MODIS vegetation ingestion — token in hand, not built. AppEEARS (the convenient
+      point-extraction route) needs Sahil's actual Earthdata username/password (Basic
+      Auth) — confirmed the bearer token alone gets a 403. Declined to ask for a raw
+      password; the token-only alternative (direct CMR query + raw HDF parsing) is a large
+      task for something Sentinel-2 already covers (vegetation index), just with a shorter
+      history. **Explicitly deferred by Sahil's decision** (2026-08-17), not a bug.
+- [ ] Soil & land-use data ingestion — source still unspecified by the deck; the obvious
+      free option (ISRIC SoilGrids) was confirmed down (direct connection test timed out,
+      matches their own status page). **Explicitly deferred by Sahil's decision**
+      (2026-08-17) rather than force a workaround. Would also let us replace
+      `parse_era5.py`'s generic wilting-point/field-capacity constants with real
+      soil-type-specific values.
 
 ### Dataset source research (2026-08-17)
 The deck itself has no dataset download links — checked every embedded PDF hyperlink

@@ -17,5 +17,57 @@ services:
       timeout: 5s
       retries: 10
 
+  # Dedicated metadata DB for Airflow itself — kept separate from the app's
+  # `db` service rather than sharing it, and used instead of `airflow
+  # standalone`'s SQLite default: SQLite can't handle standalone mode's
+  # several concurrent processes (webserver/scheduler/triggerer) writing to
+  # the same file — confirmed hung in practice (2+ minutes with zero log
+  # output, mid RBAC-permission-seed, on this exact setup) rather than just
+  # slow. Postgres handles that concurrency correctly.
+  airflow-db:
+    image: postgres:16
+    container_name: climavex-airflow-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow_dev_only
+      POSTGRES_DB: airflow
+    volumes:
+      - climavex-airflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  airflow:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    container_name: climavex-airflow
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      airflow-db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      # Overrides .env's DATABASE_URL (which points at "localhost", correct
+      # for host-run scripts but not from inside this container) to reach
+      # the app's Postgres by its Docker network service name instead.
+      DATABASE_URL: "postgresql://climavex:climavex_dev_only@db:5432/climavex?schema=public"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://airflow:airflow_dev_only@airflow-db:5432/airflow"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - climavex-airflow-data:/opt/airflow
+    command: standalone
+
 volumes:
   climavex-db-data:
+  climavex-airflow-data:
+  climavex-airflow-db-data:

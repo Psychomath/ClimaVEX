@@ -44,11 +44,10 @@ next-env.d.ts
 # project-local reference files (not part of the repo)
 /reference/
 
-# ml-service (Python)
+# Python (ml-service, airflow/dags)
 ml-service/.venv/
-ml-service/__pycache__/
-ml-service/**/__pycache__/
-ml-service/*.pyc
+**/__pycache__/
+*.pyc
 # Raw downloaded imagery/reanalysis/projection data — large, regenerable, not source
 ml-service/artifacts/era5/
 ml-service/artifacts/cmip6/

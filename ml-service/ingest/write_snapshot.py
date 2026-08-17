@@ -18,6 +18,7 @@ import psycopg2
 import psycopg2.extras
 
 from .regions import REGIONS
+from .validate import validate_snapshot_values
 
 
 def get_connection():
@@ -82,8 +83,14 @@ DEFAULT_SNAPSHOT = {
 def write_partial_updates(field_updates: dict[str, dict]) -> list[str]:
     """field_updates: {region_id: {field_name: value, ...}} — only the fields
     a given ingestion run actually has real values for. Everything else is
-    carried forward from that region's previous snapshot. Returns the list of
-    region ids successfully written."""
+    carried forward from that region's previous snapshot. Values are
+    validated (plausible-range clamped) before insert. One combined row is
+    written per region per call — callers that have multiple sources for the
+    same ingestion cycle (e.g. Sentinel-2 + ERA5) should merge them into one
+    field_updates dict and call this once, not once per source, so a
+    region's readings from the same time window land in one coherent
+    snapshot row rather than several partial ones (temporal alignment).
+    Returns the list of region ids successfully written."""
     written = []
     conn = get_connection()
     try:
@@ -94,7 +101,7 @@ def write_partial_updates(field_updates: dict[str, dict]) -> list[str]:
                     if not updates:
                         continue
                     previous = latest_snapshot(cur, region.id) or DEFAULT_SNAPSHOT
-                    values = {**previous, **updates}
+                    values = validate_snapshot_values(region.id, {**previous, **updates})
                     insert_snapshot(cur, region.id, values)
                     written.append(region.id)
     finally:
@@ -102,8 +109,11 @@ def write_partial_updates(field_updates: dict[str, dict]) -> list[str]:
     return written
 
 
-def write_ndvi_results(ndvi_results: dict[str, dict]) -> list[str]:
-    """ndvi_results: {region_id: Statistical API response dict}."""
+def build_ndvi_updates(ndvi_results: dict[str, dict]) -> dict[str, dict]:
+    """ndvi_results: {region_id: Statistical API response dict}. Pure
+    dict-builder (no DB write) so callers can merge with other sources
+    before writing — see write_partial_updates' docstring on temporal
+    alignment."""
     updates = {}
     for region_id, result in ndvi_results.items():
         if not result or "error" in result:
@@ -113,11 +123,19 @@ def write_ndvi_results(ndvi_results: dict[str, dict]) -> list[str]:
         except (KeyError, IndexError):
             continue
         updates[region_id] = {"vegetationIndex": round(float(mean_ndvi), 4)}
-    return write_partial_updates(updates)
+    return updates
+
+
+def write_ndvi_results(ndvi_results: dict[str, dict]) -> list[str]:
+    """Standalone convenience wrapper — writes Sentinel-2 results alone.
+    Prefer run_full_ingestion.py for scheduled runs so NDVI and weather land
+    in the same combined snapshot row."""
+    return write_partial_updates(build_ndvi_updates(ndvi_results))
 
 
 def write_era5_results(era5_indicators: dict[str, dict]) -> list[str]:
-    """era5_indicators: {region_id: {temperatureC, rainfallMm, soilMoisturePct}}
+    """Standalone convenience wrapper — writes ERA5 results alone.
+    era5_indicators: {region_id: {temperatureC, rainfallMm, soilMoisturePct}}
     as produced by parse_era5.parse_era5_snapshot()."""
     return write_partial_updates(era5_indicators)
 
