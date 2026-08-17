@@ -8,18 +8,26 @@ insurers, and public agencies can plug directly into credit, insurance
 pricing, and subsidy decisions. See [`PLAN.md`](PLAN.md) for the full build
 roadmap and what's done vs. still open.
 
-This is currently the **MVP frontend**: a working Next.js dashboard built
-against realistic mock data (no backend/database yet — see `PLAN.md` Phase 2+).
+Status: real Postgres backend (Prisma), live Sentinel-2/ERA5/MODIS/CMIP6
+data ingestion, and a scheduled Airflow pipeline are all built and verified
+working — see `PLAN.md` for exactly what's done vs. still open per phase
+(currently mid Phase 4: AI risk modeling).
 
 ## Running it
 
 ```bash
-pnpm install   # first time only
-pnpm dev       # start the dev server → http://localhost:3000
+docker compose up -d db   # starts local Postgres — required, the app reads from it
+pnpm install               # first time only
+pnpm dev                   # start the dev server → http://localhost:3000
 ```
 
 Other scripts: `pnpm build` (production build), `pnpm start` (run a built
-app), `pnpm lint` (ESLint).
+app), `pnpm lint` (ESLint), `pnpm db:studio` (browse the DB), `pnpm db:seed`
+(reload seed data).
+
+The Python ML/ingestion service (`ml-service/`) and the Airflow scheduler
+(`airflow/`, `docker compose up -d airflow`) are separate — see `PLAN.md`
+Phase 3/4 for how to run those.
 
 A detailed, structured breakdown of the file layout will go here once we
 write it together — not yet.

@@ -142,7 +142,8 @@ just coded.
       same timestamp).
 - [x] **Airflow DAG for scheduled ingestion — built, deployed, and PROVEN END-TO-END via a
       real triggered run** (2026-08-17), not just a manually-run script:
-      `airflow/climavex_weekly_ingestion` (`schedule="@weekly"`, matches the deck's stated
+      `airflow/dags/climavex_ingestion_dag.py` (dag_id `climavex_weekly_ingestion`,
+      `schedule="@weekly"`, matches the deck's stated
       cadence), running `ingest.run_full_ingestion` inside a Docker container built from
       `airflow/Dockerfile`. **Verified: triggered via `airflow dags trigger`, ran for real
       against live Sentinel-2 + ERA5 APIs, state=success, and fresh combined snapshot rows
@@ -292,13 +293,21 @@ code. Phase 2 (backend/DB) is already done.
 4. **Hosting/dev infra:** Local Docker dev for now (Postgres/PostGIS via Docker Compose).
    Vercel/Neon deployment deferred until pilot-ready.
 
-## Repo layout (planned)
+## Repo layout (actual, as of this writing — supersedes the original planning
+## sketch, which said "app/" not "src/app/" and didn't have airflow/ at all)
 ```
 ClimaVEX/
-├── app/                # Next.js 15 frontend (App Router)
-├── ml-service/         # Python FastAPI service (XGBoost/LSTM) — added in Phase 3/4
-├── prisma/             # Prisma schema + migrations
-├── docker-compose.yml  # Postgres/PostGIS (+ ml-service later)
+├── src/app/             # Next.js 16 frontend (App Router) + API routes
+├── prisma/              # Prisma schema + migrations
+├── ml-service/
+│   ├── ingest/           # Sentinel-2, ERA5, CMIP6, MODIS ingestion + validation
+│   ├── app/               # FastAPI service (/health, /score)
+│   └── train.py           # XGBoost training (synthetic data, Phase 4 proof-of-concept)
+├── airflow/
+│   ├── Dockerfile
+│   └── dags/              # climavex_weekly_ingestion DAG
+├── docker-compose.yml    # db, airflow-db, airflow services
+├── reference/            # pitch deck PDF (gitignored, not in the repo)
 ├── PLAN.md
 └── README.md
 ```
