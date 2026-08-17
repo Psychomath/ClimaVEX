@@ -49,3 +49,6 @@ ml-service/.venv/
 ml-service/__pycache__/
 ml-service/**/__pycache__/
 ml-service/*.pyc
+# Raw downloaded imagery/reanalysis/projection data — large, regenerable, not source
+ml-service/artifacts/era5/
+ml-service/artifacts/cmip6/

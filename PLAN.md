@@ -89,13 +89,35 @@ customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public 
       checked live against the real Postgres DB in-browser.
 
 ## Phase 3 — Data ingestion pipeline
-- [ ] Sentinel-2 imagery ingestion (via Copernicus/Sentinel Hub or Google Earth Engine) —
-      blocked on Copernicus Data Space registration
-- [ ] NASA MODIS vegetation data ingestion — **token in hand**, can start
-- [ ] ~~MGM weather station data ingestion~~ → **ERA5 reanalysis ingestion** (decision
-      2026-08-17: MGM is paid/request-based, substituting ERA5 via CDS) — blocked on CDS registration
+- [x] **Sentinel-2 vegetation-index ingestion — DONE and LIVE (2026-08-17).**
+      `ml-service/ingest/sentinel2.py` calls the real Copernicus Statistical API (NDVI
+      evalscript) for all 6 regions; `write_snapshot.py` inserts the results as new
+      `ClimateSnapshot` rows in Postgres (time-series design — carries forward fields we
+      don't have a real source for yet rather than nulling them). **Verified end-to-end
+      live in-browser**: `/regions/karaman-mustafa-demir-wheat` now shows "Snapshot Aug 17,
+      2026" and real NDVI 0.14 (post-harvest wheat stubble — agronomically correct for
+      August), with zero frontend code changes needed since `data.ts` already read "latest
+      snapshot" generically.
+  - Debugged one real API error along the way: `resx`/`resy` were being sent in meters
+    against a CRS84 (degree-based) bbox — fixed to degree-scale values (~11m/pixel).
+  - Simplification, documented in `ingest/regions.py`: regions are sampled as a small
+    (~1-5km) bbox around their centroid, not their true (much larger, for
+    districts/portfolios) extent — we don't have real parcel/administrative boundaries.
+- [ ] NASA MODIS vegetation ingestion — token in hand, not yet built (Sentinel-2 already
+      covers vegetation index; MODIS would add a longer-baseline cross-check — lower priority)
+- [x] ~~MGM weather station data ingestion~~ → **ERA5 reanalysis ingestion** — code written
+      (`ingest/era5.py`), **blocked on Sahil accepting CDS's license terms** (a required
+      manual step on their site, can't be done via API): visit
+      https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=download#manage-licences
+      and click Accept. Confirmed via a real submitted request that hit exactly this wall
+      (403 "required licences not accepted"), not a code bug.
 - [ ] Soil & land-use data ingestion — source still unspecified by the deck
-- [ ] IPCC climate projection data ingestion (CMIP6 via CDS) — blocked on CDS registration
+- [x] IPCC/CMIP6 ingestion — code written (`ingest/cmip6.py`, pulls both SSP2-4.5 and
+      SSP5-8.5 per Sahil's decision), **same CDS license-acceptance blocker**: visit
+      https://cds.climate.copernicus.eu/datasets/projections-cmip6?tab=download#manage-licences
+      and click Accept. Once both licenses are accepted, still need: NetCDF parsing +
+      Postgres write-back for these two (not written yet — didn't want to commit untested
+      code for a step I couldn't actually run against real downloads).
 - [ ] Cleaning / normalization / geocoding / temporal alignment
 - [ ] Airflow DAG for scheduled refresh + retraining trigger (deck: weekly retraining cadence)
 
