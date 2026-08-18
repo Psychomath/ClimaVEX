@@ -1,3 +1,10 @@
+# CPU-only wheels for torch -- the default PyPI linux wheel pulls the CUDA
+# build, which is a multi-GB image cost for a service that never touches a
+# GPU (train_lstm.py runs a small sequence model on a CPU box). This index is
+# consulted only for packages PyPI's own index can't satisfy at the pinned
+# version, so xgboost/pandas/etc still resolve from PyPI as normal.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 fastapi>=0.115
 uvicorn[standard]>=0.32
 xgboost>=2.1
@@ -13,3 +20,20 @@ xarray>=2024.9
 netCDF4>=1.7
 pyhdf>=0.11
 pyproj>=3.6
+# Real bug found 2026-08-18: train_lstm.py imports torch and train_xgb.py
+# imports shap, and neither was listed here even though Phase 4 added them
+# months ago. A fresh `pip install -r requirements.txt` -- exactly what
+# airflow/Dockerfile does -- would build a working /score and /forecast
+# service that fails the moment the weekly retraining DAG tries to run
+# train_lstm or train_xgb inside it. Versions pinned to what's verified
+# working in ml-service/.venv (Python 3.14, torch 2.13, shap 0.52).
+#
+# The +cpu local version identifier is pinned explicitly, not just "2.13.0" --
+# PEP 440 treats a local version segment as compatible with the bare public
+# version for `==`, so an unqualified pin can be satisfied by EITHER this
+# extra index's CPU build or PyPI's default CUDA build, and which one a
+# resolver picks across two indexes is not something to leave to chance for a
+# multi-GB difference. Pinning the exact local identifier makes only the CPU
+# wheelhouse's package satisfy the constraint at all.
+torch==2.13.0+cpu
+shap>=0.46

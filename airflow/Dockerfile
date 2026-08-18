@@ -28,6 +28,24 @@ RUN pip install --no-cache-dir -r /opt/ml-service/requirements.txt \
  && pip check
 
 COPY --chown=airflow:root ml-service/ingest /opt/ml-service/ingest
+
+# Real bug found 2026-08-18: this Dockerfile copied ONLY ingest/, but the
+# weekly retraining DAG's BashOperators (climavex_retraining_dag.py) run
+# build_history.py, train_xgb.py, train_lstm.py, validate_events.py,
+# backfill_db.py, scenarios.py, finance_report.py and simulate.py -- every one
+# of them a root-level ml-service script, none of which existed in the built
+# image. The image ran /score and /forecast fine and would have failed the
+# instant Airflow tried to retrain anything. Glob rather than an explicit
+# list, so a new root-level script doesn't silently repeat this.
+COPY --chown=airflow:root ml-service/*.py /opt/ml-service/
+
+# Real soil texture (ingest/soil_properties.py output), baked in rather than
+# refetched weekly: SoilGrids texture doesn't change week to week, same
+# reasoning build_projections.py is deliberately excluded from this DAG for
+# CMIP6 deltas. build_history.py's refresh_history task reads this at
+# runtime and would fail without it.
+COPY --chown=airflow:root ml-service/artifacts/soil_profiles.json /opt/ml-service/artifacts/soil_profiles.json
+
 # Ingestion writes local artifacts (downloaded NetCDF files etc.) under
 # artifacts/ at runtime — created here so it exists (and, now that the
 # parent is correctly owned, this actually succeeds).
