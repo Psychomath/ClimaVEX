@@ -18,7 +18,7 @@ this summary.
 | 3 — Data ingestion (Sentinel-2, ERA5, MODIS, CMIP6, Airflow) | ✅ Done |
 | 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG |
 | 5 — Financial integration | ✅ Done — CMIP6 scenarios wired, PD/premium/subsidy anchored to published statistics, correlated Monte Carlo, all surfaced in the app |
-| 6 — Test & validate | ⬜ Not started |
+| 6 — Test & validate | 🟨 Partially done — event backtest now carries a permutation skill test (p=0.0001); variability change measured, found unmeasurable, bounded at +5.2% VaR99 per 10%; a real scenario-path bug found and fixed. Loss backtest and multi-model ensemble both BLOCKED |
 | 7 — Pilot & packaging | ⬜ Not started |
 
 **If you read nothing else about Phase 4, read this.** The Phase 4 rebuild (2026-08-18)
@@ -39,9 +39,15 @@ changed what the model *does*, on the basis of measurements rather than preferen
    5-fold CV shuffled temporally autocorrelated rows, which leaks. Both are fixed; don't
    compare the new numbers to the old one, they measure different things.
 
-**Immediate next step**: Phase 6 (test & validate). See the Phase 5 section for the one
-thing that gates real progress there — no observed loss data exists, so nothing financial
-is yet validated against outcomes.
+**Immediate next step**: re-run `python finance_report.py` and `python simulate.py` with
+`docker compose up -d db`. A scenario-path bug was fixed on 2026-08-18 and those two
+artifacts are STALE until they are regenerated — the `/financial` page and every Monte
+Carlo figure are currently computed on the pre-fix basis. See Phase 6.
+
+Two things gate real Phase 6 progress and neither is solvable by writing code:
+no observed loss data exists (so nothing financial is validated against outcomes), and
+`.env` is missing, so without `CDS_API_KEY` no new CMIP6 model can be downloaded and the
+multi-model ensemble cannot be built.
 
 **Environment/setup facts a fresh session needs, not just code inspection**:
 - Local Postgres runs via `docker compose up -d db` — the app will fail to connect without it.
@@ -578,9 +584,84 @@ insurance, where a single catastrophic month pays out — different products, di
 - **VaR99 is an order of magnitude, not a capital requirement**: the correlation behind it comes
   from 9 annual observations.
 
-## Phase 6 — Test & validate
-- [ ] Backtest against historical disaster/loss data
-- [ ] User testing with sample bank/insurer workflows
+## Phase 6 — Test & validate — PARTIALLY DONE (2026-08-18)
+
+**Scope note.** Phase 6 as originally written mixes two different jobs. "Backtest
+against historical disaster/loss data" is ML engineering. "User testing with sample
+bank/insurer workflows" is product work and is not the AI engineer's to do. Only the
+first is treated as in scope here. The same applies to Phase 7: containerising
+`ml-service` and the Airflow DAG is MLOps and reasonably lands here, but the
+deployment-target decision and the pilot scope are not engineering tasks.
+
+- [x] Skill test on the event backtest (`validate_events.py`)
+- [x] Change in climate variability: measured, found unmeasurable, bounded instead
+- [x] Real bug found and fixed in the Phase 5 scenario path (see below)
+- [ ] Backtest against **loss** data — BLOCKED, no loss history exists (see Phase 5)
+- [ ] Multi-model CMIP6 ensemble — BLOCKED, `.env` is missing so there is no `CDS_API_KEY`
+- [ ] User testing with sample bank/insurer workflows — not an AI-engineering task
+
+### The scenario bug: a zero-delta projection was not a no-op
+Found by cross-checking a sensitivity sweep against the Phase 5 headline, not by
+reading code. `project_panel` dropped and rebuilt `structural_exposure` on the
+grounds that "the climatology has moved" — but it never touches the `climatology_*`
+columns that `add_structural_exposure` reads, so the rebuild could not reflect any
+shift. What it did instead was re-rank: `add_structural_exposure` percentile-ranks
+across whatever panel it is handed, callers pass the 6 product regions, so scenarios
+were ranked among 6 while the baseline carried the 18-region ranking `build_panel`
+produced. **Baseline and scenarios were being compared on two different scales.**
+
+Measured: a zero-delta projection, which must by definition change nothing, moved
+mean risk 50.58 → 48.63 and mean structural exposure 55.21 → 50.34. Fixing it
+changed **332 of 420** values in `scenario-projections.json` (mean 2.29 risk points,
+max 5.00) and left the baseline untouched — the signature of exactly this bug. Some
+of Phase 5's reported +55%/+64%/+34%/+113% VaR99 increases was this artefact.
+
+### Change in climate variability — measured, then bounded (`experiments/`)
+Phase 5 shipped "delta-change shifts the mean only, so tails understate" as an
+unquantified caveat. Both halves are now resolved:
+
+- **It cannot be measured from this data** (`variance_change.py`). Ten years per
+  window puts the sampling sd of `log(σ_future/σ_hist)` at 1/3, so a ratio of 1.40
+  is an ordinary draw when the truth is 1.0. Against that floor, **1 of 24**
+  temperature cases and **0 of 24** precipitation cases reached two standard errors
+  from "no change", and the month-to-month spread of the ratios (0.339, 0.341) sat
+  **on** the 0.333 noise floor — the per-month pattern is noise with no structure
+  under it. Fitting a ratio to that would inject noise and label it climate, so
+  `ASSUMPTION_VARIANCE_INFLATION` stays at 1.0 and is explicitly not fitted.
+- **Its consequence is bounded** (`variance_sensitivity.py`). VaR99 moves **+5.2%
+  per 10%** of assumed extra variability (elasticity +0.52). The baseline is most
+  sensitive (+27% at ×1.3); SSP5-8.5 2050 least (+3.9%), being already saturated.
+- Also found: at a ~1.9° grid, **Konya and Karaman return byte-identical CMIP6
+  series**. Only **5 distinct climate signals** back the 6 regions, so any scenario
+  difference the chart shows between those two comes from their observed record,
+  never from the projection.
+
+### Event backtest now carries a significance statement (`validate_events.py`)
+It previously reported a raw hit rate against an asserted 15% chance level. A
+uniform null is too weak: every heat event here falls in June–August, so a purely
+seasonal index would beat it without any event skill. Two permutation nulls
+(10,000 each) now run — unconditional, and **season-matched** (same calendar month,
+other years), which is the one that matters.
+
+**Result: 18/37 region-months flagged (49%) against a 15% unconditional and 16%
+season-matched null, p = 0.0001 on both.** The index does distinguish real event
+months from ordinary months of the same season. The two nulls nearly coincide
+because the hazard columns are anomaly-based and so carry little raw seasonality.
+
+### Stale artifacts — MUST re-run when Postgres is up
+The scenario fix changed the projections, but `finance_report.py` and `simulate.py`
+both read exposure from Postgres, and Docker would not start in that session. So:
+
+- `scenario-projections.json` — regenerated, current.
+- `finance-report.json`, `monte-carlo.json` — **STALE**, still computed on the
+  contaminated basis. The `/financial` page and the Monte Carlo figures are wrong
+  until someone runs, with `docker compose up -d db`:
+  `python finance_report.py` then `python simulate.py`.
+- `experiments/variance_sensitivity.py` exists because of this: it reads exposure
+  from the committed finance report so the sweep can run with the database down.
+  The sweep is also wired into `simulate.py`'s `main()` against the live DB.
+
+## Phase 7 — Pilot & packaging
 
 ## Phase 7 — Pilot & packaging
 - [ ] Dockerize full stack (frontend + API + DB + pipeline)

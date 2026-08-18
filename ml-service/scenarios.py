@@ -19,9 +19,14 @@ The method, and why it is shaped this way:
 
 TWO LIMITS THAT MATTER, both consequences of delta-change:
 
-  - Only the MEAN shifts. Real climate change also widens variance and changes
-    the shape of extremes; this cannot represent that, so it will understate
-    tail risk.
+  - Only the MEAN shifts by default. Real climate change also widens variance
+    and changes the shape of extremes. That change is NOT estimable from the
+    data on hand -- ten years per window puts the sampling noise on a variance
+    ratio far above any signal, measured in experiments/variance_change.py --
+    so it is left as the explicit ASSUMPTION_VARIANCE_INFLATION knob rather
+    than fitted. Its consequence is bounded instead of hand-waved: VaR99 moves
+    roughly +5% per 10% of assumed extra variability
+    (experiments/variance_sensitivity.py).
   - Vegetation is not projected. CMIP6 supplies temperature and precipitation,
     not NDVI, and Phase 4 measured that weather does not predict NDVI anomalies
     here anyway (R^2 -0.05 vs climatology). z_ndvi is therefore held at its
@@ -40,7 +45,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from dataset import ARTIFACTS_DIR, add_hazards, add_structural_exposure, build_panel, climatology_stats
+from dataset import ARTIFACTS_DIR, add_hazards, build_panel, climatology_stats
 
 PROJECTIONS_PATH = ARTIFACTS_DIR / "projections" / "cmip6_deltas.json"
 
@@ -65,11 +70,40 @@ def load_deltas() -> dict:
     return json.loads(PROJECTIONS_PATH.read_text(encoding="utf-8"))
 
 
+# How much wider (or narrower) year-to-year variability is assumed to become,
+# as a multiplier on each month's anomaly about its own climatology. 1.0 means
+# "shape unchanged, mean shifts only" -- exactly what plain delta-change does,
+# so the default reproduces the Phase 5 numbers bit for bit.
+#
+# This is an ASSUMPTION, not a measurement, and it is deliberately not fitted.
+# experiments/variance_change.py tried to estimate it from the cached CMIP6
+# output and found it is not estimable here: each calendar month has ten values
+# per window, which puts the standard deviation of log(sigma_future/sigma_hist)
+# at 1/3 from sampling alone. Against that floor, 1 of 24 temperature cases and
+# 0 of 24 precipitation cases reached two standard errors from "no change", and
+# the month-to-month spread of the ratios (0.339 and 0.341) sat essentially ON
+# the 0.333 noise floor -- i.e. the per-month pattern is sampling noise with no
+# resolvable structure underneath. Fitting a ratio to that would inject noise
+# into the scenarios and label it climate.
+#
+# Leaving it at 1.0 is therefore the honest default, but "we cannot measure it"
+# is not the same as "it does not matter". SENSITIVITY_FACTORS below bounds how
+# much it matters, which is the part a lender actually needs.
+ASSUMPTION_VARIANCE_INFLATION = 1.0
+
+# Swept by simulate.py to turn the unquantified "tail numbers understate"
+# caveat into a measured elasticity. The range is illustrative, not projected:
+# the IPCC AR6 direction of travel for this region is wider variability, so the
+# upper end is where the interest is.
+SENSITIVITY_FACTORS = [1.0, 1.1, 1.2, 1.3]
+
+
 def project_panel(
     panel: pd.DataFrame,
     deltas: dict,
     scenario: str,
     horizon: str,
+    variance_inflation: float = ASSUMPTION_VARIANCE_INFLATION,
 ) -> pd.DataFrame:
     """Re-scores every observed region-month under the given scenario/horizon.
 
@@ -78,6 +112,12 @@ def project_panel(
     deltas are returned unchanged rather than dropped, so the portfolio stays
     whole and a missing projection is visible as "no change" rather than as a
     missing region.
+
+    `variance_inflation` widens each month's departure from its own climatology
+    before the mean shift is applied, so the projected series can carry a change
+    in VARIABILITY and not only a change in level. At the default of 1.0 this is
+    an exact no-op -- see ASSUMPTION_VARIANCE_INFLATION for why that is the
+    default and why it is not fitted.
     """
     stats = climatology_stats().set_index(["region_id", "month"])
     projected = panel.copy()
@@ -95,15 +135,33 @@ def project_panel(
         temperature_shift[position] = values["temperatureDeltaC"].get(month, 0.0)
         rainfall_multiplier[position] = values["rainfallRatio"].get(month, 1.0)
 
-    projected["temperature_c"] = projected["temperature_c"] + temperature_shift
-    projected["rainfall_mm"] = projected["rainfall_mm"] * rainfall_multiplier
-
-    # Re-standardize against the UNSHIFTED baseline climatology.
+    # Climatological means are needed BEFORE the shift, because variance
+    # inflation is defined about the present-day climatology -- the level a
+    # month is anomalous *relative to*.
     keys = list(zip(projected["region_id"], projected["month"]))
     sigma_temp = stats.loc[keys, "sigma_temp"].to_numpy()
     sigma_rain = stats.loc[keys, "sigma_rain"].to_numpy()
     mean_temp = stats.loc[keys, "mean_temp"].to_numpy()
     mean_rain = stats.loc[keys, "mean_rain"].to_numpy()
+
+    if variance_inflation != 1.0:
+        # Stretch each observation away from its climatological mean, leaving
+        # that mean untouched, so this changes spread without changing level.
+        projected["temperature_c"] = mean_temp + (
+            projected["temperature_c"].to_numpy() - mean_temp
+        ) * variance_inflation
+        # Rainfall is floored at zero: stretching a dry month downward must not
+        # produce negative rain, which the multiplicative delta alone could
+        # never do but an anomaly stretch can.
+        projected["rainfall_mm"] = np.maximum(
+            mean_rain + (projected["rainfall_mm"].to_numpy() - mean_rain) * variance_inflation,
+            0.0,
+        )
+
+    projected["temperature_c"] = projected["temperature_c"] + temperature_shift
+    projected["rainfall_mm"] = projected["rainfall_mm"] * rainfall_multiplier
+
+    # Re-standardize against the UNSHIFTED baseline climatology.
 
     z_temp_before = projected["z_temp"].to_numpy()
     z_rain_before = projected["z_rain"].to_numpy()
@@ -123,10 +181,27 @@ def project_panel(
     mean_soil = stats.loc[keys, "mean_soil"].to_numpy()
     projected["soil_moisture_pct"] = np.clip(projected["z_soil"] * sigma_soil + mean_soil, 0, 100)
 
-    # structural_exposure is recomputed rather than carried over: it ranks
-    # region-months by climatological dryness, and the climatology has moved.
-    projected = projected.drop(columns=["structural_exposure"], errors="ignore")
-    return add_hazards(add_structural_exposure(projected))
+    # structural_exposure is CARRIED OVER, not recomputed. It used to be dropped
+    # and rebuilt here, on the stated grounds that "the climatology has moved" --
+    # but it has not: this function shifts observations (temperature_c,
+    # rainfall_mm and the anomalies derived from them) and never touches the
+    # climatology_* columns that add_structural_exposure actually reads. So the
+    # recompute could not reflect any shift, and it did real damage instead.
+    #
+    # add_structural_exposure percentile-ranks across whatever panel it is given.
+    # Callers pass the 6 product regions, so rebuilding here re-ranked those 6
+    # against each other, while the baseline panel carried the 18-region ranking
+    # build_panel had produced. Scenario and baseline were then being compared on
+    # two different scales. Measured: a ZERO-delta projection, which must by
+    # definition change nothing, moved mean risk from 50.58 to 48.63 and mean
+    # structural exposure from 55.21 to 50.34 -- so part of every Phase 5
+    # scenario-vs-baseline change was this artefact rather than climate.
+    #
+    # Keeping the present-day ranking is also the consistent choice: anomalies
+    # here are deliberately measured against the unshifted climatology, because
+    # risk is relative to what farms are currently adapted to. Structural
+    # exposure follows the same rule.
+    return add_hazards(projected)
 
 
 def annual_peak_risk(panel: pd.DataFrame) -> pd.DataFrame:

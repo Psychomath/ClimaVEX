@@ -1,11 +1,29 @@
 {
-  "generatedAt": "2026-08-17T21:58:22.271881+00:00",
+  "generatedAt": "2026-08-18T15:36:00.524049+00:00",
   "hitPercentileThreshold": 85.0,
   "chanceLevel": 0.15,
   "overallHitRate": 0.4864864864864865,
   "totalHits": 18,
   "totalChecked": 37,
+  "skill": {
+    "observedHitRate": 0.4864864864864865,
+    "checks": 37,
+    "permutations": 10000,
+    "unconditional": {
+      "nullMeanHitRate": 0.14554864864864867,
+      "nullP95HitRate": 0.24324324324324326,
+      "pValue": 9.999000099990002e-05,
+      "significant": true
+    },
+    "seasonMatched": {
+      "nullMeanHitRate": 0.15954864864864865,
+      "nullP95HitRate": 0.2702702702702703,
+      "pValue": 9.999000099990002e-05,
+      "significant": true
+    }
+  },
   "caveats": [
+    "The raw hit rate is measured against a uniform null, which a purely seasonal index would beat without any event skill. The season-matched permutation test under `skill` is the one that controls for that.",
     "18 sampled regions are points, not national coverage; some documented events are scored against the nearest monitored region and marked approximate.",
     "ERA5 monthly means cannot represent sub-monthly extremes such as flash floods.",
     "This tests whether the index responds to real events. It is not a validated loss model and does not support financial pricing on its own."

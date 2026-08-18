@@ -1,0 +1,158 @@
+{
+  "generatedAt": "2026-08-18T15:34:35.576464+00:00",
+  "purpose": "Bounds the effect of the unmeasurable change in climate variability on the tail.",
+  "exposureSource": "finance-report.json",
+  "factorsSwept": [
+    1.0,
+    1.1,
+    1.2,
+    1.3
+  ],
+  "var99ElasticityToVariance": 0.5173194298762408,
+  "results": [
+    {
+      "scenario": "baseline",
+      "varianceInflation": 1.0,
+      "meanLossTry": 1527126.147797493,
+      "var99Try": 3604285.3744358514,
+      "var99ChangeVsNoInflation": 0.0
+    },
+    {
+      "scenario": "baseline",
+      "varianceInflation": 1.1,
+      "meanLossTry": 1737955.7369865235,
+      "var99Try": 3963958.0222108252,
+      "var99ChangeVsNoInflation": 0.0997902802941264
+    },
+    {
+      "scenario": "baseline",
+      "varianceInflation": 1.2,
+      "meanLossTry": 1947164.3415240191,
+      "var99Try": 4283616.881843508,
+      "var99ChangeVsNoInflation": 0.1884788347298907
+    },
+    {
+      "scenario": "baseline",
+      "varianceInflation": 1.3,
+      "meanLossTry": 2151750.522421535,
+      "var99Try": 4603381.273584489,
+      "var99ChangeVsNoInflation": 0.2771966687862548
+    },
+    {
+      "scenario": "ssp2_4_5|2030",
+      "varianceInflation": 1.0,
+      "meanLossTry": 2904437.159229457,
+      "var99Try": 6400521.038937456,
+      "var99ChangeVsNoInflation": 0.0
+    },
+    {
+      "scenario": "ssp2_4_5|2030",
+      "varianceInflation": 1.1,
+      "meanLossTry": 3079574.7372438,
+      "var99Try": 6718168.1517488705,
+      "var99ChangeVsNoInflation": 0.049628321019338006
+    },
+    {
+      "scenario": "ssp2_4_5|2030",
+      "varianceInflation": 1.2,
+      "meanLossTry": 3234359.137737101,
+      "var99Try": 6905133.643280535,
+      "var99ChangeVsNoInflation": 0.07883930093710756
+    },
+    {
+      "scenario": "ssp2_4_5|2030",
+      "varianceInflation": 1.3,
+      "meanLossTry": 3396276.2361146156,
+      "var99Try": 7180453.9878900815,
+      "var99ChangeVsNoInflation": 0.12185460280622729
+    },
+    {
+      "scenario": "ssp2_4_5|2050",
+      "varianceInflation": 1.0,
+      "meanLossTry": 3504338.3496383806,
+      "var99Try": 6711867.854693329,
+      "var99ChangeVsNoInflation": 0.0
+    },
+    {
+      "scenario": "ssp2_4_5|2050",
+      "varianceInflation": 1.1,
+      "meanLossTry": 3681735.504203739,
+      "var99Try": 7040740.254520662,
+      "var99ChangeVsNoInflation": 0.04899864046002733
+    },
+    {
+      "scenario": "ssp2_4_5|2050",
+      "varianceInflation": 1.2,
+      "meanLossTry": 3843040.779142231,
+      "var99Try": 7293376.783471762,
+      "var99ChangeVsNoInflation": 0.0866389120536406
+    },
+    {
+      "scenario": "ssp2_4_5|2050",
+      "varianceInflation": 1.3,
+      "meanLossTry": 4000929.9483377417,
+      "var99Try": 7593711.707021585,
+      "var99ChangeVsNoInflation": 0.13138575898981975
+    },
+    {
+      "scenario": "ssp5_8_5|2030",
+      "varianceInflation": 1.0,
+      "meanLossTry": 2491346.6403280827,
+      "var99Try": 5473649.90686956,
+      "var99ChangeVsNoInflation": 0.0
+    },
+    {
+      "scenario": "ssp5_8_5|2030",
+      "varianceInflation": 1.1,
+      "meanLossTry": 2694453.904902041,
+      "var99Try": 5792118.15101056,
+      "var99ChangeVsNoInflation": 0.05818206307665297
+    },
+    {
+      "scenario": "ssp5_8_5|2030",
+      "varianceInflation": 1.2,
+      "meanLossTry": 2892220.828243509,
+      "var99Try": 6084691.09041761,
+      "var99ChangeVsNoInflation": 0.11163322352443084
+    },
+    {
+      "scenario": "ssp5_8_5|2030",
+      "varianceInflation": 1.3,
+      "meanLossTry": 3089949.214652426,
+      "var99Try": 6419311.951139675,
+      "var99ChangeVsNoInflation": 0.17276626389336447
+    },
+    {
+      "scenario": "ssp5_8_5|2050",
+      "varianceInflation": 1.0,
+      "meanLossTry": 4782222.78323285,
+      "var99Try": 8733542.607484,
+      "var99ChangeVsNoInflation": 0.0
+    },
+    {
+      "scenario": "ssp5_8_5|2050",
+      "varianceInflation": 1.1,
+      "meanLossTry": 4849134.2958890535,
+      "var99Try": 8937579.0792196,
+      "var99ChangeVsNoInflation": 0.02336239495308079
+    },
+    {
+      "scenario": "ssp5_8_5|2050",
+      "varianceInflation": 1.2,
+      "meanLossTry": 4917216.645337861,
+      "var99Try": 9011218.456511805,
+      "var99ChangeVsNoInflation": 0.031794182671056825
+    },
+    {
+      "scenario": "ssp5_8_5|2050",
+      "varianceInflation": 1.3,
+      "meanLossTry": 4993498.611024486,
+      "var99Try": 9072162.662772996,
+      "var99ChangeVsNoInflation": 0.03877235968355208
+    }
+  ],
+  "caveats": [
+    "The variance-inflation factor is an ASSUMPTION swept across a range, not an estimate. experiments/variance_change.py shows it is not recoverable from a single model run with ten-year windows.",
+    "Exposure is read from the committed finance report rather than the live database, so absolute lira figures are frozen at that report's date; the reported ratios are the intended output."
+  ]
+}

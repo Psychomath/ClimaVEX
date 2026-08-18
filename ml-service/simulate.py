@@ -60,7 +60,12 @@ load_dotenv(Path(__file__).parent.parent / ".env")
 import finance as F
 from dataset import ARTIFACTS_DIR, build_panel
 from portfolio import as_arrays, load_portfolio
-from scenarios import annual_mean_risk, load_deltas, project_panel
+from scenarios import (
+    SENSITIVITY_FACTORS,
+    annual_mean_risk,
+    load_deltas,
+    project_panel,
+)
 
 SIMULATIONS = 50_000
 SEED = 42
@@ -221,6 +226,50 @@ def main() -> None:
             f"VaR99 {run.var99 / baseline.var99 - 1:+6.1%}"
         )
 
+    # --- How much does the un-measurable variance change actually matter? ----
+    # Phase 5 shipped "delta-change shifts the mean only, so tails understate"
+    # as a bare caveat. experiments/variance_change.py then established that the
+    # real variance change cannot be estimated from a single model run with ten
+    # years a window -- so the caveat cannot be closed by measuring harder.
+    #
+    # What CAN be done is bound it: sweep the assumed inflation and report the
+    # elasticity. That converts "this number understates by an unknown amount"
+    # into "this number moves X% per 10% of extra variability", which is the
+    # form a lender can actually use.
+    print("\nSensitivity of the tail to assumed variability change")
+    print("(the factor is an assumption -- see scenarios.ASSUMPTION_VARIANCE_INFLATION)")
+    no_deltas = {"deltas": {}}
+    sensitivity: list[dict] = []
+    for label, source_deltas, scenario_key, horizon_key in (
+        ("baseline", no_deltas, "baseline", "n/a"),
+        ("ssp5_8_5|2050", deltas, "ssp5_8_5", "2050"),
+    ):
+        reference_var99 = None
+        for factor in SENSITIVITY_FACTORS:
+            stressed = project_panel(
+                product_panel, source_deltas, scenario_key, horizon_key, variance_inflation=factor
+            )
+            run = simulate(
+                annual_mean_risk(stressed), region_ids, arrays["exposures"], arrays["loans"],
+                mapping, f"{label}@var{factor:.2f}",
+            )
+            if reference_var99 is None:
+                reference_var99 = run.var99
+            change = run.var99 / reference_var99 - 1
+            sensitivity.append(
+                {
+                    "scenario": label,
+                    "varianceInflation": factor,
+                    "meanLossTry": run.mean_loss,
+                    "var99Try": run.var99,
+                    "var99ChangeVsNoInflation": change,
+                }
+            )
+            print(
+                f"  {label:16s} x{factor:.2f}   VaR99 {run.var99:14,.0f}   "
+                f"{change:+7.1%} vs no inflation"
+            )
+
     # The correlation question, answered rather than asserted.
     independent = simulate(
         baseline_peaks, region_ids, arrays["exposures"], arrays["loans"], mapping,
@@ -248,8 +297,11 @@ def main() -> None:
             "VaR99 is an order of magnitude, not a capital requirement.",
             "No observed default data exists for this portfolio — the PD level is anchored to a "
             "published sector NPL ratio and only its distribution across regions is modelled.",
-            "Delta-change scenarios shift the climate mean only, so increases in variability, and "
-            "the extra tail risk they would bring, are not represented.",
+            "Delta-change scenarios shift the climate mean only. The change in VARIABILITY is not "
+            "represented because it is not estimable from a single model run with ten-year "
+            "windows (experiments/variance_change.py). Its size is bounded instead: VaR99 moves "
+            "about +5% for every 10% of assumed extra interannual variability "
+            "(experiments/variance_sensitivity.py).",
             "Emissions pathways barely diverge before ~2040, and this is a SINGLE model run, so the 2030 ordering between SSP2-4.5 and SSP5-8.5 is dominated by the model's internal variability rather than by emissions — SSP2-4.5 shows the larger 2030 loss here. Only the 2050 gap (SSP5-8.5 clearly worse) reflects the scenarios themselves. Separating them properly at 2030 needs a multi-model ensemble.",
         ],
     }

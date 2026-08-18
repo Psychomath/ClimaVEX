@@ -54,6 +54,11 @@ from dataset import ARTIFACTS_DIR, build_panel
 # what "a notable month" should mean over an 8.5-year record.
 HIT_PERCENTILE = 85.0
 
+# Permutations behind the skill test below. 10,000 puts the resolution of the
+# p-value at 1e-4, which is finer than anything this sample size can support.
+PERMUTATIONS = 10_000
+SKILL_SEED = 42
+
 
 @dataclass(frozen=True)
 class ClimateEvent:
@@ -130,11 +135,85 @@ EVENTS: list[ClimateEvent] = [
 ]
 
 
+def skill_test(panel, checks: list[tuple[str, str, int]], observed_hits: int) -> dict:
+    """Is the hit rate better than drawing the same number of region-months at
+    random? Answered by permutation rather than asserted.
+
+    WHY THE OBVIOUS NULL IS NOT GOOD ENOUGH. The headline "chance level is 15%"
+    is true only for a month drawn uniformly from a region's record. But these
+    events are not uniformly distributed: every heat_stress event here falls in
+    June-August, and heat stress is seasonally high every summer. An index that
+    did nothing but track the calendar would clear a uniform null easily and
+    look skilful. So two nulls are run:
+
+      UNCONDITIONAL  months drawn at random from the region's whole record.
+                     Beating this only shows the flagged months are unusual.
+      SEASON-MATCHED months drawn from the SAME calendar month in other years.
+                     This asks the question that matters -- was August 2021
+                     extreme *for an August* -- and is the one to read.
+
+    A hit rate that clears the unconditional null but not the season-matched one
+    means the index is recognising summer, not recognising the event.
+    """
+    rng = np.random.default_rng(SKILL_SEED)
+    n = len(checks)
+    if n == 0:
+        return {}
+
+    # Precompute each region's hazard history once; the permutation loop is
+    # otherwise dominated by re-slicing the panel.
+    histories: dict[tuple[str, str], np.ndarray] = {}
+    by_month: dict[tuple[str, str, int], np.ndarray] = {}
+    for region_id, hazard, month in checks:
+        if (region_id, hazard) not in histories:
+            rows = panel[panel.region_id == region_id]
+            histories[(region_id, hazard)] = rows[hazard].to_numpy()
+        if (region_id, hazard, month) not in by_month:
+            rows = panel[(panel.region_id == region_id) & (panel.month == month)]
+            by_month[(region_id, hazard, month)] = rows[hazard].to_numpy()
+
+    def run(season_matched: bool) -> np.ndarray:
+        rates = np.empty(PERMUTATIONS)
+        for iteration in range(PERMUTATIONS):
+            hits = 0
+            for region_id, hazard, month in checks:
+                history = histories[(region_id, hazard)]
+                pool = by_month[(region_id, hazard, month)] if season_matched else history
+                if len(pool) == 0:
+                    continue
+                value = pool[rng.integers(len(pool))]
+                # Scored exactly as a real check is: percentile against the
+                # region's full history, so the two are directly comparable.
+                if float((history < value).mean() * 100) >= HIT_PERCENTILE:
+                    hits += 1
+            rates[iteration] = hits / n
+        return rates
+
+    observed_rate = observed_hits / n
+    out: dict = {"observedHitRate": observed_rate, "checks": n, "permutations": PERMUTATIONS}
+
+    for label, season_matched in (("unconditional", False), ("seasonMatched", True)):
+        null_rates = run(season_matched)
+        # +1 in numerator and denominator: the observed outcome is itself one
+        # possible arrangement, so a p-value can never be exactly zero.
+        p_value = float((np.sum(null_rates >= observed_rate) + 1) / (PERMUTATIONS + 1))
+        out[label] = {
+            "nullMeanHitRate": float(null_rates.mean()),
+            "nullP95HitRate": float(np.quantile(null_rates, 0.95)),
+            "pValue": p_value,
+            "significant": p_value < 0.05,
+        }
+    return out
+
+
 def main() -> None:
     panel = build_panel()
     lookup = panel.set_index(["region_id", "year", "month"])
 
     results, hit_count, checked_count = [], 0, 0
+    # (region, hazard, calendar month) for every check actually scored -- the
+    # skill test resamples exactly this set, so the null matches the test.
+    checks: list[tuple[str, str, int]] = []
 
     print(f"Backtesting the risk index against {len(EVENTS)} documented events")
     print(f"A 'hit' means the hazard ranked at or above the {HIT_PERCENTILE:.0f}th percentile")
@@ -166,6 +245,7 @@ def main() -> None:
                 is_hit = percentile >= HIT_PERCENTILE
                 event_checks += 1
                 event_hits += int(is_hit)
+                checks.append((region_id, event.hazard, month))
                 detail.append(
                     {
                         "region": region_id,
@@ -207,6 +287,25 @@ def main() -> None:
         "and the number this has to beat to mean anything."
     )
 
+    print(f"\nSkill test: {PERMUTATIONS:,} permutations of the same {checked_count} region-months")
+    skill = skill_test(panel, checks, hit_count)
+    for label, title in (
+        ("unconditional", "vs random months"),
+        ("seasonMatched", "vs the same month in other years"),
+    ):
+        entry = skill.get(label)
+        if not entry:
+            continue
+        print(
+            f"  {title:34s} null {entry['nullMeanHitRate']:.0%} "
+            f"(95th pct {entry['nullP95HitRate']:.0%})   p = {entry['pValue']:.4f}"
+            f"   {'SIGNIFICANT' if entry['significant'] else 'not significant'}"
+        )
+    if skill.get("seasonMatched") and not skill["seasonMatched"]["significant"]:
+        print("\n  The season-matched test is the one that matters, and it does not clear 0.05.")
+        print("  On this evidence the index is not shown to distinguish an event month from")
+        print("  an ordinary month of the same season. Read the hit rate accordingly.")
+
     report = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "hitPercentileThreshold": HIT_PERCENTILE,
@@ -214,7 +313,11 @@ def main() -> None:
         "overallHitRate": overall,
         "totalHits": hit_count,
         "totalChecked": checked_count,
+        "skill": skill,
         "caveats": [
+            "The raw hit rate is measured against a uniform null, which a purely seasonal "
+            "index would beat without any event skill. The season-matched permutation test "
+            "under `skill` is the one that controls for that.",
             "18 sampled regions are points, not national coverage; some documented events "
             "are scored against the nearest monitored region and marked approximate.",
             "ERA5 monthly means cannot represent sub-monthly extremes such as flash floods.",
