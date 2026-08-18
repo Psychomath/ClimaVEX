@@ -16,6 +16,13 @@ the 6 product regions plus 12 training-only ones):
     a handful of concurrent ones fine, while 18 sequential requests would take
     the better part of an hour of pure waiting.
 
+Soil moisture is normalized per region against REAL wilting-point/field-
+capacity values (ingest/soil_properties.py: SoilGrids texture -> Saxton-Rawls
+2006 pedotransfer), not the flat 0.10/0.40 constant every region used to
+share. Run `python -m ingest.soil_properties` first if
+artifacts/soil_profiles.json doesn't exist yet -- this will fall back to the
+flat constant per-region (loudly, in its own output) if that file is missing.
+
 Window: 2018-01 to 2026-07. The start is bounded by Sentinel-2 L2A, whose
 global archive begins in 2017 and is only reliably dense from 2018. ERA5 goes
 back to 1940 and could supply a far longer climatology on its own, but a row
@@ -48,6 +55,7 @@ from ingest.era5 import get_client, request_region_monthly_means
 from ingest.parse_era5 import parse_era5_monthly_means
 from ingest.regions import TRAINING_REGIONS, Region
 from ingest.sentinel2 import get_access_token, get_ndvi_history
+from ingest.soil_properties import load_soil_profiles, wilting_point_and_field_capacity
 
 ARTIFACTS_DIR = Path(__file__).parent / "artifacts"
 HISTORY_DIR = ARTIFACTS_DIR / "history"
@@ -108,14 +116,15 @@ def fetch_ndvi_history() -> dict[str, list[dict]]:
     return out
 
 
-def _fetch_one_era5(region: Region) -> tuple[str, list[dict]]:
+def _fetch_one_era5(region: Region, soil_profiles: dict) -> tuple[str, list[dict]]:
     # One client per thread: cdsapi.Client holds request state, so sharing a
     # single instance across threads would interleave polling for different
     # requests onto the same connection.
     client = get_client()
+    wilting_point, field_capacity = wilting_point_and_field_capacity(region.id, soil_profiles)
     try:
         path = request_region_monthly_means(client, region, YEARS)
-        records = parse_era5_monthly_means(path)
+        records = parse_era5_monthly_means(path, wilting_point, field_capacity)
     except Exception as exc:  # noqa: BLE001
         print(f"  {region.name}: FAILED ({type(exc).__name__}: {exc})")
         return region.id, []
@@ -130,8 +139,9 @@ def _fetch_one_era5(region: Region) -> tuple[str, list[dict]]:
 
 
 def fetch_era5_history() -> dict[str, list[dict]]:
+    soil_profiles = load_soil_profiles()
     with ThreadPoolExecutor(max_workers=ERA5_WORKERS) as pool:
-        results = list(pool.map(_fetch_one_era5, TRAINING_REGIONS))
+        results = list(pool.map(lambda r: _fetch_one_era5(r, soil_profiles), TRAINING_REGIONS))
     return dict(results)
 
 

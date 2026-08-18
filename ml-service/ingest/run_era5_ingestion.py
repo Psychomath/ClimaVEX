@@ -1,6 +1,15 @@
 """Orchestrates real ERA5 ingestion end-to-end: request -> download -> parse
 -> write into Postgres as new ClimateSnapshot rows.
 
+SUPERSEDED, kept only for reference. This predates the fix documented in
+run_full_ingestion.py's docstring: it samples a partial window from the
+hourly product rather than a complete calendar month of monthly means, which
+is the training/serving skew that produced nonsense scores (three regions at
+risk level 5 simultaneously). `run_full_ingestion.py` is what Airflow actually
+schedules. Not deleted outright since nothing currently imports it and
+deleting working code the reader hasn't been asked to remove is its own kind
+of risk; flagged here so nobody mistakes it for the live path.
+
 Run: ml-service/.venv/Scripts/python.exe -m ingest.run_era5_ingestion
 """
 

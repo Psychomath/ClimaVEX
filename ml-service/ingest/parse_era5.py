@@ -9,10 +9,20 @@ Unit/scale notes:
   0.40-0.50 saturated for typical soils) -> our 0-100 "soilMoisturePct"
   scale is a *relative* moisture-availability index, not literal water
   content (the original seed's Karaman value of 68% wasn't literal volumetric
-  content either). Normalized here against generic wilting-point/field-
-  capacity constants (0.10/0.40) since we don't have soil-type-specific data
-  yet (that's the still-unspecified "soil & land-use" source in PLAN.md) —
-  documented approximation, not exact.
+  content either). Normalized against wilting-point/field-capacity, which
+  every function below now takes as a PARAMETER rather than a hardcoded
+  constant.
+
+  Real per-region values now come from `ingest.soil_properties`
+  (SoilGrids texture -> Saxton-Rawls 2006 pedotransfer). The module-level
+  DEFAULT_WILTING_POINT_M3M3 / DEFAULT_FIELD_CAPACITY_M3M3 below are ONLY the
+  fallback for a region SoilGrids can't be reached for -- they used to be the
+  constant applied to every region regardless of soil type, which is a real
+  error, not a rounding one: `add_structural_exposure` (dataset.py)
+  percentile-ranks raw soil_moisture_pct across all regions, and a sandy soil
+  and a clay soil reading the same raw ERA5 swvl1 hold very different amounts
+  of water actually available to a plant's roots. Ranking them on one flat
+  scale silently assumed they didn't.
 """
 
 from __future__ import annotations
@@ -23,14 +33,20 @@ from pathlib import Path
 
 import xarray as xr
 
-WILTING_POINT_M3M3 = 0.10
-FIELD_CAPACITY_M3M3 = 0.40
+# Fallback only -- see module docstring. Real values come from
+# ingest.soil_properties.load_soil_profiles() per region.
+DEFAULT_WILTING_POINT_M3M3 = 0.10
+DEFAULT_FIELD_CAPACITY_M3M3 = 0.40
 
 
-def soil_moisture_pct_from_m3m3(soil_water_m3m3: float) -> float:
+def soil_moisture_pct_from_m3m3(
+    soil_water_m3m3: float,
+    wilting_point: float = DEFAULT_WILTING_POINT_M3M3,
+    field_capacity: float = DEFAULT_FIELD_CAPACITY_M3M3,
+) -> float:
     """Shared normalization (see module docstring) — was duplicated inline in
     each parser before the monthly-means parser was added."""
-    pct = (soil_water_m3m3 - WILTING_POINT_M3M3) / (FIELD_CAPACITY_M3M3 - WILTING_POINT_M3M3) * 100
+    pct = (soil_water_m3m3 - wilting_point) / (field_capacity - wilting_point) * 100
     return max(0.0, min(100.0, pct))
 
 
@@ -42,7 +58,11 @@ def _extract(zip_path: Path) -> Path:
     return extract_dir
 
 
-def parse_era5_snapshot(zip_path: Path) -> dict:
+def parse_era5_snapshot(
+    zip_path: Path,
+    wilting_point: float = DEFAULT_WILTING_POINT_M3M3,
+    field_capacity: float = DEFAULT_FIELD_CAPACITY_M3M3,
+) -> dict:
     extract_dir = _extract(zip_path)
     instant_path = next(extract_dir.glob("*stepType-instant.nc"))
     accum_path = next(extract_dir.glob("*stepType-accum.nc"))
@@ -54,8 +74,7 @@ def parse_era5_snapshot(zip_path: Path) -> dict:
     soil_water_m3m3 = float(instant["swvl1"].mean())
     rainfall_mm = float(accum["tp"].sum()) * 1000
 
-    soil_moisture_pct = (soil_water_m3m3 - WILTING_POINT_M3M3) / (FIELD_CAPACITY_M3M3 - WILTING_POINT_M3M3) * 100
-    soil_moisture_pct = max(0.0, min(100.0, soil_moisture_pct))
+    soil_moisture_pct = soil_moisture_pct_from_m3m3(soil_water_m3m3, wilting_point, field_capacity)
 
     return {
         "temperatureC": round(temperature_c, 2),
@@ -64,7 +83,11 @@ def parse_era5_snapshot(zip_path: Path) -> dict:
     }
 
 
-def parse_era5_monthly_means(zip_path: Path) -> list[dict]:
+def parse_era5_monthly_means(
+    zip_path: Path,
+    wilting_point: float = DEFAULT_WILTING_POINT_M3M3,
+    field_capacity: float = DEFAULT_FIELD_CAPACITY_M3M3,
+) -> list[dict]:
     """Parses ERA5 *monthly means* (era5.request_region_monthly_means) into one
     record per calendar month.
 
@@ -109,13 +132,19 @@ def parse_era5_monthly_means(zip_path: Path) -> list[dict]:
                 "month": month,
                 "temperatureC": round(temperature_c, 2),
                 "rainfallMm": round(rainfall_mm, 2),
-                "soilMoisturePct": round(soil_moisture_pct_from_m3m3(soil_water_m3m3), 1),
+                "soilMoisturePct": round(
+                    soil_moisture_pct_from_m3m3(soil_water_m3m3, wilting_point, field_capacity), 1
+                ),
             }
         )
     return sorted(results, key=lambda r: (r["year"], r["month"]))
 
 
-def parse_era5_history(zip_path: Path) -> list[dict]:
+def parse_era5_history(
+    zip_path: Path,
+    wilting_point: float = DEFAULT_WILTING_POINT_M3M3,
+    field_capacity: float = DEFAULT_FIELD_CAPACITY_M3M3,
+) -> list[dict]:
     """Same unit conversions as parse_era5_snapshot, but grouped by
     (year, month) instead of averaged into one overall number — for a
     multi-month history file from era5.request_region_history().
@@ -150,10 +179,7 @@ def parse_era5_history(zip_path: Path) -> list[dict]:
         soil_water_m3m3 = float(instant_slice["swvl1"].mean())
         rainfall_mm = float(accum_slice["tp"].sum()) * 1000
 
-        soil_moisture_pct = (
-            (soil_water_m3m3 - WILTING_POINT_M3M3) / (FIELD_CAPACITY_M3M3 - WILTING_POINT_M3M3) * 100
-        )
-        soil_moisture_pct = max(0.0, min(100.0, soil_moisture_pct))
+        soil_moisture_pct = soil_moisture_pct_from_m3m3(soil_water_m3m3, wilting_point, field_capacity)
 
         results.append(
             {

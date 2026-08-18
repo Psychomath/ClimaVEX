@@ -1,0 +1,92 @@
+{
+  "karaman-mustafa-demir-wheat": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "antalya-greenhouse-region": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "izmir-olive-farms": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "konya-wheat-district": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "sanliurfa-cotton-zone": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "central-anatolia-mixed-portfolio": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "rize-tea-gardens": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "ordu-hazelnut-belt": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "samsun-carsamba-plain": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "adana-cukurova-delta": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "erzurum-highland-pasture": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "van-eastern-plateau": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "aydin-menderes-basin": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "canakkale-thrace-sunflower": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "nevsehir-cappadocia-vine": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "diyarbakir-wheat-plain": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "manisa-vineyards": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  },
+  "tekirdag-thrace-grain": {
+    "source": "fallback-flat-constant",
+    "wiltingPointM3m3": 0.1,
+    "fieldCapacityM3m3": 0.4
+  }
+}

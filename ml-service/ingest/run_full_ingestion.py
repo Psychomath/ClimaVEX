@@ -48,6 +48,7 @@ from .parse_era5 import parse_era5_monthly_means  # noqa: E402
 from .regions import REGIONS  # noqa: E402
 from .score_snapshot import score_latest_snapshots  # noqa: E402
 from .sentinel2 import get_access_token, get_ndvi_history  # noqa: E402
+from .soil_properties import load_soil_profiles, wilting_point_and_field_capacity  # noqa: E402
 from .write_snapshot import write_partial_updates  # noqa: E402
 
 
@@ -101,12 +102,19 @@ def fetch_ndvi(year: int, month: int) -> dict[str, dict]:
 
 def fetch_weather(year: int, month: int) -> dict[str, dict]:
     client = get_client()
+    # Same per-region wilting-point/field-capacity as the historical backfill
+    # (ingest.soil_properties) -- using the flat fallback here while the
+    # backfill uses real soil texture would be exactly the training/serving
+    # skew this module's docstring already warns about for the aggregation
+    # window, just on a different axis (normalization instead of period).
+    soil_profiles = load_soil_profiles()
     updates: dict[str, dict] = {}
 
     for region in REGIONS:
+        wilting_point, field_capacity = wilting_point_and_field_capacity(region.id, soil_profiles)
         try:
             path = request_region_monthly_means(client, region, [str(year)], [f"{month:02d}"])
-            records = parse_era5_monthly_means(path)
+            records = parse_era5_monthly_means(path, wilting_point, field_capacity)
         except Exception as exc:  # noqa: BLE001
             print(f"  WARNING: {region.name}: {exc}")
             continue
