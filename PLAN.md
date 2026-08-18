@@ -685,19 +685,38 @@ more confidence than a climate model can support. Variance elasticity re-measure
 the ensemble: **VaR99 +4.0% per 10%** of assumed extra variability (was +5.2% on the
 single model; less headroom because ensemble scenarios are more severe).
 
-### Stale artifacts — MUST re-run when Postgres is up
-The scenario fix changed the projections, but `finance_report.py` and `simulate.py`
-both read exposure from Postgres, and Docker would not start in that session. So:
+### Artifacts current as of 2026-08-18 (post-ensemble)
+`finance_report.py` and `simulate.py` re-run after Docker/Postgres came back up.
+Portfolio credit numbers barely moved (PD 2.40% weighted, ECL TRY 1.59m, premium 7.94%
+of sum insured — anchored to measured loss frequency, not the scenario deltas). VaR99
+moved substantially now that it reflects the 4-model ensemble rather than the single
+model:
 
-- `scenario-projections.json` — regenerated on the 4-model ensemble, current.
-- `projections/cmip6_deltas.json` — rebuilt as the ensemble, current.
-- `finance-report.json`, `monte-carlo.json` — **STALE**, still computed on the
-  contaminated basis. The `/financial` page and the Monte Carlo figures are wrong
-  until someone runs, with `docker compose up -d db`:
-  `python finance_report.py` then `python simulate.py`.
-- `experiments/variance_sensitivity.py` exists because of this: it reads exposure
-  from the committed finance report so the sweep can run with the database down.
-  The sweep is also wired into `simulate.py`'s `main()` against the live DB.
+| Scenario | VaR99 (TRY) | vs baseline |
+|---|---|---|
+| baseline | 3,604,285 | — |
+| SSP2-4.5 2030 | 6,472,764 | +79.6% |
+| SSP2-4.5 2050 | 9,332,733 | +158.9% |
+| SSP5-8.5 2030 | 6,633,201 | +84.0% |
+| SSP5-8.5 2050 | 12,527,332 | +247.6% |
+
+(Previously reported: +55%/+64%/+34%/+113% — stale, single-model, pre-bugfix numbers.
+Do not cite those.)
+
+**Open question, not yet resolved:** in the variance-inflation sensitivity sweep,
+`ssp5_8_5|2050` VaR99 is flat-to-slightly-negative from x1.0 to x1.3 inflation, while
+baseline rises a clean +27.7% at x1.30. Suspected cause: several regions' risk score
+already saturates near 100 under this scenario (Şanlıurfa hits 99.9–100), leaving no
+room left to inflate into at the tail. Not confirmed — check before citing this
+scenario's sensitivity figure.
+
+All artifacts under `ml-service/artifacts/` (including `finance-report.json` and
+`monte-carlo.json`) are current as of the table above — re-run in sequence any time the
+CMIP6 ensemble, scenario logic, or exposure data changes:
+`build_projections.py` -> `scenarios.py` -> `finance_report.py` -> `simulate.py`.
+`experiments/variance_sensitivity.py` reads exposure from the committed finance report
+so the sweep can run with the database down; it is also wired into `simulate.py`'s
+`main()` against the live DB.
 
 ## Phase 7 — Pilot & packaging
 
