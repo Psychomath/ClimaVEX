@@ -40,28 +40,51 @@ the evidence; `PLAN.md` Phase 4 explains the reasoning.
 the observed record with the delta-change method — raw model absolutes carry a
 +4 °C local warm bias and are unusable directly.
 
-## Running it
+## Running it — first time, from a fresh clone
+
+Needs: [pnpm](https://pnpm.io) (pinned to `10.30.3` via `packageManager` in
+`package.json` — corepack will pick that up automatically) and Docker Desktop.
+Real API credentials are only needed if you plan to re-run data ingestion —
+skip that section to just run the app against what's already committed.
 
 ```bash
-docker compose up -d db   # starts local Postgres — required, the app reads from it
+cp .env.example .env      # DATABASE_URL default already matches docker-compose
+docker compose up -d db   # starts local Postgres — the app reads from it
 pnpm install               # first time only
+
+pnpm db:migrate            # creates the schema — REQUIRED, Postgres starts empty
+pnpm db:seed                # loads mock portfolio/loan data the dashboard needs
+
 pnpm dev                   # start the dev server → http://localhost:3000
 ```
 
-Other scripts: `pnpm build` (production build), `pnpm start` (run a built
-app), `pnpm lint` (ESLint), `pnpm db:studio` (browse the DB), `pnpm db:seed`
-(reload seed data).
+**Two pages work immediately without any of the above database setup**:
+`/financial` and `/model` read JSON files already committed under
+`ml-service/artifacts/` — good pages to check first if you just want to see
+real output fast. Dashboard, `/regions/[id]`, `/portfolio` and `/reports` need
+the migrate+seed steps above, since they query Postgres.
 
-The drought-forecast card on region pages needs the ML service running:
+Other scripts: `pnpm build` (production build), `pnpm start` (run a built
+app), `pnpm lint` (ESLint), `pnpm db:studio` (browse the DB in a GUI),
+`pnpm db:reset` (wipe and reapply migrations + seed — useful if the DB gets
+into a bad state).
+
+**The drought-forecast card** on region pages needs the ML service running.
+Easiest path, no Python setup needed:
 
 ```bash
-cd ml-service && .venv/Scripts/python.exe -m uvicorn app.main:app --port 8001
+docker compose up -d ml-api   # builds + runs ml-service/Dockerfile, serves :8001
 ```
 
-Everything else degrades gracefully without it. To rebuild the dataset and
-retrain from scratch, see the Phase 4 runbook in `PLAN.md`. The Airflow
-scheduler (`airflow/`, `docker compose up -d airflow`) runs that same chain
-weekly.
+(Manual alternative for active ml-service development, with hot-reload:
+`cd ml-service && .venv/Scripts/python.exe -m uvicorn app.main:app --reload --port 8001`
+— needs `pip install -r requirements-serve.txt` into a venv first.)
+
+Everything else degrades gracefully without the ML service running. To
+rebuild the dataset and retrain from scratch (needs the four API credentials
+in `.env` — see the comments in `.env.example` for where to get each one),
+see the Phase 4/5 runbook in `PLAN.md`. The Airflow scheduler (`docker compose
+up -d airflow`) runs that same chain weekly once credentials are in place.
 
 ## File layout
 
