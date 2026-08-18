@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-18T18:35:28.635094+00:00",
+  "generatedAt": "2026-08-18T19:19:19.724268+00:00",
   "simulations": 50000,
   "totalExposureTry": 147300000.0,
   "assumptions": {
@@ -11,93 +11,93 @@
   "runs": [
     {
       "scenario": "baseline",
-      "meanLoss": 1522020.80234498,
-      "var95": 2892275.3506001965,
-      "var99": 3626331.4770541834,
-      "expectedShortfall99": 4010164.057298026,
+      "meanLoss": 1531923.985391058,
+      "var95": 2840565.190618975,
+      "var99": 3537187.861771434,
+      "expectedShortfall99": 3905751.2613423592,
       "meanPeakRisk": {
-        "antalya-greenhouse-region": 53.32984367484367,
-        "central-anatolia-mixed-portfolio": 47.65855218855219,
-        "izmir-olive-farms": 51.22316257816257,
-        "konya-wheat-district": 48.677259740259736,
-        "karaman-mustafa-demir-wheat": 49.43509187109187,
-        "sanliurfa-cotton-zone": 53.03218855218855
+        "antalya-greenhouse-region": 49.90564213564213,
+        "central-anatolia-mixed-portfolio": 47.969763107263105,
+        "izmir-olive-farms": 48.60759018759019,
+        "konya-wheat-district": 44.91772414622415,
+        "karaman-mustafa-demir-wheat": 48.556841991342,
+        "sanliurfa-cotton-zone": 54.8030784030784
       }
     },
     {
       "scenario": "ssp2_4_5|2030",
-      "meanLoss": 3178301.5695396597,
-      "var95": 5368769.293912963,
-      "var99": 6415537.242171448,
-      "expectedShortfall99": 6916025.794834541,
+      "meanLoss": 3234563.3959331177,
+      "var95": 5195019.896152345,
+      "var99": 6138423.487729168,
+      "expectedShortfall99": 6601866.755225573,
       "meanPeakRisk": {
-        "antalya-greenhouse-region": 62.937281144781146,
-        "central-anatolia-mixed-portfolio": 53.80311087061087,
-        "izmir-olive-farms": 60.659810004810005,
-        "konya-wheat-district": 55.60545334295334,
-        "karaman-mustafa-demir-wheat": 56.47816113516112,
-        "sanliurfa-cotton-zone": 64.65272607022607
+        "antalya-greenhouse-region": 59.322531265031266,
+        "central-anatolia-mixed-portfolio": 54.58914261664261,
+        "izmir-olive-farms": 57.85281265031264,
+        "konya-wheat-district": 51.72988143338143,
+        "karaman-mustafa-demir-wheat": 56.280745069745066,
+        "sanliurfa-cotton-zone": 66.56063251563252
       }
     },
     {
       "scenario": "ssp2_4_5|2050",
-      "meanLoss": 5476845.365771634,
-      "var95": 8258770.037259075,
-      "var99": 9485460.41489105,
-      "expectedShortfall99": 10064123.272276785,
+      "meanLoss": 5607238.523024506,
+      "var95": 8030760.642759436,
+      "var99": 9168827.466766434,
+      "expectedShortfall99": 9730492.897966517,
       "meanPeakRisk": {
-        "antalya-greenhouse-region": 71.0727368927369,
-        "central-anatolia-mixed-portfolio": 60.63830327080328,
-        "izmir-olive-farms": 66.41672558922558,
-        "konya-wheat-district": 62.21622895622896,
-        "karaman-mustafa-demir-wheat": 63.787441798941785,
-        "sanliurfa-cotton-zone": 72.09908730158729
+        "antalya-greenhouse-region": 67.38861231361233,
+        "central-anatolia-mixed-portfolio": 61.69619288119288,
+        "izmir-olive-farms": 63.64441317941318,
+        "konya-wheat-district": 58.30111014911016,
+        "karaman-mustafa-demir-wheat": 63.53073352573352,
+        "sanliurfa-cotton-zone": 74.3352453102453
       }
     },
     {
       "scenario": "ssp5_8_5|2030",
-      "meanLoss": 3284064.658405807,
-      "var95": 5527834.950460151,
-      "var99": 6592713.325505421,
-      "expectedShortfall99": 7108207.729237369,
+      "meanLoss": 3357904.638131013,
+      "var95": 5369887.820943632,
+      "var99": 6342781.064877632,
+      "expectedShortfall99": 6801321.390583703,
       "meanPeakRisk": {
-        "antalya-greenhouse-region": 63.815830928330925,
-        "central-anatolia-mixed-portfolio": 54.30040163540164,
-        "izmir-olive-farms": 60.15612433862433,
-        "konya-wheat-district": 56.382151755651755,
-        "karaman-mustafa-demir-wheat": 57.64752164502165,
-        "sanliurfa-cotton-zone": 64.85065536315537
+        "antalya-greenhouse-region": 60.23819384319384,
+        "central-anatolia-mixed-portfolio": 55.417120009620014,
+        "izmir-olive-farms": 57.39137806637806,
+        "konya-wheat-district": 52.5062987012987,
+        "karaman-mustafa-demir-wheat": 57.54129653679653,
+        "sanliurfa-cotton-zone": 66.8783164983165
       }
     },
     {
       "scenario": "ssp5_8_5|2050",
-      "meanLoss": 7754498.993491605,
-      "var95": 11259668.453282561,
-      "var99": 12661123.940567916,
-      "expectedShortfall99": 13337148.928459648,
+      "meanLoss": 7965811.467036847,
+      "var95": 11316442.7463758,
+      "var99": 12825098.358456085,
+      "expectedShortfall99": 13498527.038033817,
       "meanPeakRisk": {
-        "antalya-greenhouse-region": 75.33591871091872,
-        "central-anatolia-mixed-portfolio": 65.88413540163539,
-        "izmir-olive-farms": 70.42575757575759,
-        "konya-wheat-district": 67.34258032708034,
-        "karaman-mustafa-demir-wheat": 69.35233357383358,
-        "sanliurfa-cotton-zone": 76.65114478114477
+        "antalya-greenhouse-region": 71.82083934583936,
+        "central-anatolia-mixed-portfolio": 66.95103896103896,
+        "izmir-olive-farms": 67.6720670995671,
+        "konya-wheat-district": 63.443032948532945,
+        "karaman-mustafa-demir-wheat": 69.10551683501683,
+        "sanliurfa-cotton-zone": 79.31698653198653
       }
     }
   ],
   "independentComparison": {
     "scenario": "baseline-independent",
-    "meanLoss": 1522217.0801513966,
-    "var95": 2674830.343618691,
-    "var99": 3269640.735939567,
-    "expectedShortfall99": 3583756.8451557546,
+    "meanLoss": 1532206.2258638076,
+    "var95": 2682227.410917147,
+    "var99": 3263443.8069808986,
+    "expectedShortfall99": 3579419.047985672,
     "meanPeakRisk": {
-      "antalya-greenhouse-region": 53.32984367484367,
-      "central-anatolia-mixed-portfolio": 47.65855218855219,
-      "izmir-olive-farms": 51.22316257816257,
-      "konya-wheat-district": 48.677259740259736,
-      "karaman-mustafa-demir-wheat": 49.43509187109187,
-      "sanliurfa-cotton-zone": 53.03218855218855
+      "antalya-greenhouse-region": 49.90564213564213,
+      "central-anatolia-mixed-portfolio": 47.969763107263105,
+      "izmir-olive-farms": 48.60759018759019,
+      "konya-wheat-district": 44.91772414622415,
+      "karaman-mustafa-demir-wheat": 48.556841991342,
+      "sanliurfa-cotton-zone": 54.8030784030784
     }
   },
   "caveats": [
