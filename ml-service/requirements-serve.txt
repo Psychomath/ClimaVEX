@@ -1,0 +1,23 @@
+# Runtime dependencies for app/main.py ONLY -- the FastAPI service that
+# serves /score, /index/{id} and /forecast/{id} to the Next.js app.
+#
+# Deliberately separate from requirements.txt, which is for the TRAINING/
+# ingestion side (build_history.py, train_xgb.py, train_lstm.py, ...) and
+# pulls in torch, shap, cdsapi, xarray, netCDF4, pyhdf, pyproj -- none of
+# which app/main.py or its one local import (dataset.py) ever touches.
+# Confirmed by reading both files' imports, not assumed: dataset.py needs
+# only numpy/pandas/scipy, and main.py adds fastapi/uvicorn/pydantic/xgboost
+# on top. Installing torch (a multi-GB dependency even as the CPU wheel) into
+# a container that only ever loads a small xgboost booster and reads JSON off
+# disk would be pure waste, paid on every image pull and every cold start.
+#
+# The service also needs no database and no .env -- it reads everything from
+# artifacts/ JSON files baked into the image at build time (see Dockerfile).
+
+fastapi>=0.115
+uvicorn[standard]>=0.32
+pydantic>=2.9
+numpy>=2.0
+pandas>=2.1.2
+scipy>=1.13
+xgboost>=2.1

@@ -67,6 +67,23 @@ services:
       - climavex-airflow-data:/opt/airflow
     command: standalone
 
+  # The FastAPI service the region pages' drought-forecast card calls
+  # (src/lib/ml.ts's ML_SERVICE_URL). Self-contained -- no depends_on, no
+  # .env, no database -- it reads everything it needs from artifacts baked
+  # into its own image at build time (ml-service/Dockerfile). The app itself
+  # still runs on the host via `pnpm dev`, not in Docker yet (Phase 7), so
+  # point ML_SERVICE_URL at http://localhost:8001 same as the non-Docker
+  # `uvicorn --reload` path -- this container just replaces running that
+  # command by hand.
+  ml-api:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: climavex-ml-api
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+
 volumes:
   climavex-db-data:
   climavex-airflow-data:
