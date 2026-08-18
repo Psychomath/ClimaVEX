@@ -703,12 +703,32 @@ model:
 (Previously reported: +55%/+64%/+34%/+113% — stale, single-model, pre-bugfix numbers.
 Do not cite those.)
 
-**Open question, not yet resolved:** in the variance-inflation sensitivity sweep,
-`ssp5_8_5|2050` VaR99 is flat-to-slightly-negative from x1.0 to x1.3 inflation, while
-baseline rises a clean +27.7% at x1.30. Suspected cause: several regions' risk score
-already saturates near 100 under this scenario (Şanlıurfa hits 99.9–100), leaving no
-room left to inflate into at the tail. Not confirmed — check before citing this
-scenario's sensitivity figure.
+**Resolved: why `ssp5_8_5|2050` VaR99 is flat under variance inflation, while
+baseline rises a clean +27.7% at x1.30.** Not simple 100-ceiling saturation — only
+~1% of region-months sit at exactly 100, unchanged across every inflation factor. The
+real mechanism is an asymmetry in `_one_sided()` (`dataset.py`), the sigmoid that turns
+a z-score into a 0–100 hazard, interacting with an already-shifted climate:
+
+- Variance inflation stretches each month's temperature around its OWN historical
+  (pre-shift) mean, and the scenario's fixed warming delta is added afterward.
+- **Historically-hot months** (positive pre-shift anomaly) sit near the sigmoid's
+  saturating tail once the scenario shift is added (mean `heat_stress` 94→95 at
+  x1.3) — stretching them further gains almost nothing.
+- **Historically-cool months** (negative pre-shift anomaly) get pulled further cool
+  by the same stretch *before* the fixed delta is added back, landing them lower on
+  the sigmoid's steep, still-sensitive part — they lose more hazard than the hot
+  months gain (mean risk 62.97→61.98, vs hot months' 78.94→79.70).
+- Measured on the product panel: weighted net effect ≈ −0.14 risk points, matching
+  the observed −0.139. This is a real property of the model, not an artefact — under
+  baseline (nothing shifted), the same stretch has no downside, because the sigmoid's
+  lower half is clipped at 0 regardless of how far a cool month is stretched, so
+  baseline can only ever gain from added variance. Once a scenario shift is already
+  applied, that asymmetry can reverse sign region-month by region-month.
+- Consequence for citing the sensitivity figure: the "+X% per 10% variance" elasticity
+  is scenario-dependent, not a single constant — it is positive and large for baseline,
+  and can be flat or slightly negative for a scenario whose shift already dominates the
+  hazard sigmoid. The portfolio-level +4.0%/10% figure is a mean across scenarios and
+  should not be read as applying uniformly to every one of them.
 
 All artifacts under `ml-service/artifacts/` (including `finance-report.json` and
 `monte-carlo.json`) are current as of the table above — re-run in sequence any time the
