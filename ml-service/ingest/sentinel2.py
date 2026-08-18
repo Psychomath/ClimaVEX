@@ -4,6 +4,40 @@ area directly, without us downloading/processing raw imagery.
 
 Auth: OAuth2 client-credentials flow against identity.dataspace.copernicus.eu,
 using COPERNICUS_CLIENT_ID / COPERNICUS_CLIENT_SECRET from .env.
+
+PER-PIXEL CLOUD MASKING (added 2026-08-18). PLAN.md's Phase 4 known limits
+flagged NDVI anomalies as noise-dominated, attributing it to "cloud
+contamination, varying usable-scene counts". The evalscript's ONLY defence
+against cloud was `maxCloudCoverage: 40` in the request filter, which is a
+SCENE-level threshold — it decides whether to admit a whole Sentinel-2 tile,
+not whether any given pixel inside our (small, ~1-10 sq km) region box is
+itself cloud, cloud-shadow, or snow. A tile can pass "under 40% cloud" while
+the specific pixels covering a farm happen to sit under the cloudy 40%, and
+the Statistical API's mean would then average real vegetation reflectance
+together with cloud-top reflectance for that scene.
+
+The standard fix is per-pixel masking with Sentinel-2 L2A's Scene
+Classification Layer (SCL), included in the atmospheric correction every L2A
+product already carries — this needs no extra download or new data source,
+only reading a band this pipeline wasn't asking for. Pixels are excluded from
+the mean by zeroing their `dataMask`, the same mechanism already used to
+exclude pixels outside the region.
+
+A live probe of one region/month (İzmir, Jan 2023) turned up something more
+specific than generic "cloud contamination": SCL values in this small box
+ranged 2-6, i.e. WATER (6) pixels are present and being averaged into what is
+meant to be a vegetation index, and the region's raw NDVI touches -0.99 --
+water's spectral signature, not cloud, not crop stress, and not something a
+scene-level cloud filter could ever catch. A small (~1-10 sq km) box drawing a
+reservoir edge or irrigation channel into an "olive farm" NDVI mean explains
+the noise PLAN.md flagged better than cloud alone does.
+
+Kept: vegetation (4), bare soil (5) -- a fallow field between crop cycles is
+real signal, not contamination -- and unclassified (7). Excluded: no-data (0),
+saturated/defective (1), dark area (2, ambiguous with shadow), cloud shadow
+(3), water (6), cloud medium/high probability (8/9), cirrus (10), snow/ice
+(11). This is the standard mask for agricultural NDVI monitoring, not a
+project-specific invention.
 """
 
 from __future__ import annotations
@@ -18,23 +52,34 @@ from .regions import REGIONS, Region, bbox
 TOKEN_URL = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
 STATS_URL = "https://sh.dataspace.copernicus.eu/api/v1/statistics"
 
-# Standard NDVI evalscript for the Statistical API: outputs a single "default"
-# band the API then computes mean/min/max/stDev over for us.
-NDVI_EVALSCRIPT = """
+# SCL (Sen2Cor Scene Classification Layer) codes excluded from the NDVI mean.
+# Kept: 4 vegetation, 5 bare soil, 7 unclassified. Everything else is either
+# not vegetation (2 dark area/shadow-ambiguous, 6 water) or not usable
+# (0 no data, 1 saturated, 3 cloud shadow, 8/9 cloud, 10 cirrus, 11 snow/ice).
+SCL_EXCLUDED = {0, 1, 2, 3, 6, 8, 9, 10, 11}
+
+# NDVI evalscript for the Statistical API: outputs a single "default" band the
+# API then computes mean/min/max/stDev over for us, restricted to pixels this
+# evalscript doesn't mask out via dataMask.
+NDVI_EVALSCRIPT = f"""
 //VERSION=3
-function setup() {
-  return {
-    input: [{ bands: ["B04", "B08", "dataMask"] }],
+function setup() {{
+  return {{
+    input: [{{ bands: ["B04", "B08", "SCL", "dataMask"] }}],
     output: [
-      { id: "default", bands: 1 },
-      { id: "dataMask", bands: 1 }
+      {{ id: "default", bands: 1 }},
+      {{ id: "dataMask", bands: 1 }}
     ]
-  };
-}
-function evaluatePixel(samples) {
+  }};
+}}
+function evaluatePixel(samples) {{
   let ndvi = (samples.B08 - samples.B04) / (samples.B08 + samples.B04 + 1e-6);
-  return { default: [ndvi], dataMask: [samples.dataMask] };
-}
+  // Plain array + indexOf rather than Set/.has() -- kept to the conservative
+  // JS subset the Sentinel Hub evalscript runtime is documented to support.
+  let excludedScl = [{",".join(str(c) for c in sorted(SCL_EXCLUDED))}];
+  let cloudFree = excludedScl.indexOf(samples.SCL) === -1 ? 1 : 0;
+  return {{ default: [ndvi], dataMask: [samples.dataMask * cloudFree] }};
+}}
 """
 
 
