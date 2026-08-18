@@ -1,8 +1,11 @@
 {
   "karaman-mustafa-demir-wheat": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 24.6,
+    "clayPct": 30.3,
+    "organicCarbonPct": 1.44,
+    "wiltingPointM3m3": 0.1921,
+    "fieldCapacityM3m3": 0.3472
   },
   "antalya-greenhouse-region": {
     "source": "fallback-flat-constant",
@@ -20,14 +23,20 @@
     "fieldCapacityM3m3": 0.4
   },
   "sanliurfa-cotton-zone": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 14.6,
+    "clayPct": 47.6,
+    "organicCarbonPct": 1.79,
+    "wiltingPointM3m3": 0.2827,
+    "fieldCapacityM3m3": 0.4138
   },
   "central-anatolia-mixed-portfolio": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 29.9,
+    "clayPct": 34.2,
+    "organicCarbonPct": 2.93,
+    "wiltingPointM3m3": 0.2226,
+    "fieldCapacityM3m3": 0.3688
   },
   "rize-tea-gardens": {
     "source": "fallback-flat-constant",
@@ -35,14 +44,20 @@
     "fieldCapacityM3m3": 0.4
   },
   "ordu-hazelnut-belt": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 29.9,
+    "clayPct": 34.8,
+    "organicCarbonPct": 5.81,
+    "wiltingPointM3m3": 0.2423,
+    "fieldCapacityM3m3": 0.3968
   },
   "samsun-carsamba-plain": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 28.5,
+    "clayPct": 29.7,
+    "organicCarbonPct": 7.0,
+    "wiltingPointM3m3": 0.2279,
+    "fieldCapacityM3m3": 0.4086
   },
   "adana-cukurova-delta": {
     "source": "fallback-flat-constant",
@@ -50,43 +65,67 @@
     "fieldCapacityM3m3": 0.4
   },
   "erzurum-highland-pasture": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 28.5,
+    "clayPct": 30.7,
+    "organicCarbonPct": 3.67,
+    "wiltingPointM3m3": 0.2095,
+    "fieldCapacityM3m3": 0.3686
   },
   "van-eastern-plateau": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 39.7,
+    "clayPct": 26.4,
+    "organicCarbonPct": 2.87,
+    "wiltingPointM3m3": 0.1847,
+    "fieldCapacityM3m3": 0.33
   },
   "aydin-menderes-basin": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 32.9,
+    "clayPct": 26.7,
+    "organicCarbonPct": 2.82,
+    "wiltingPointM3m3": 0.1846,
+    "fieldCapacityM3m3": 0.3406
   },
   "canakkale-thrace-sunflower": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 35.6,
+    "clayPct": 25.1,
+    "organicCarbonPct": 3.27,
+    "wiltingPointM3m3": 0.1809,
+    "fieldCapacityM3m3": 0.3384
   },
   "nevsehir-cappadocia-vine": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 31.5,
+    "clayPct": 33.1,
+    "organicCarbonPct": 1.77,
+    "wiltingPointM3m3": 0.2098,
+    "fieldCapacityM3m3": 0.3515
   },
   "diyarbakir-wheat-plain": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 19.5,
+    "clayPct": 38.5,
+    "organicCarbonPct": 1.66,
+    "wiltingPointM3m3": 0.2358,
+    "fieldCapacityM3m3": 0.383
   },
   "manisa-vineyards": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 34.8,
+    "clayPct": 29.8,
+    "organicCarbonPct": 2.45,
+    "wiltingPointM3m3": 0.1978,
+    "fieldCapacityM3m3": 0.343
   },
   "tekirdag-thrace-grain": {
-    "source": "fallback-flat-constant",
-    "wiltingPointM3m3": 0.1,
-    "fieldCapacityM3m3": 0.4
+    "source": "soilgrids-saxton-rawls",
+    "sandPct": 32.4,
+    "clayPct": 33.0,
+    "organicCarbonPct": 3.38,
+    "wiltingPointM3m3": 0.2198,
+    "fieldCapacityM3m3": 0.367
   }
 }

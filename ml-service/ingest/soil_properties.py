@@ -80,41 +80,65 @@ RETRIES = 3
 REQUEST_GAP_S = 0.5
 
 
-def fetch_texture(region: Region) -> dict[str, float] | None:
-    """Sand%, clay%, organic-matter% at the region's coordinates, depth-weighted
-    to ERA5 swvl1's 0-7cm layer. Returns None if the API can't be reached after
-    retrying -- the caller falls back rather than crashing an 18-region batch
-    over one bad coordinate.
+# (lon_offset, lat_offset) pairs tried, in order, when the primary coordinate
+# comes back an HTTP 200 full of `null` values. Real finding (2026-08-19), not
+# a guess: after the 503 outage documented above, 16 of 18 regions' EXACT
+# stored coordinates kept returning null long after the outage itself
+# cleared, while a point moved on a SINGLE axis by as little as 0.01 degrees
+# (~1 km) returned real data immediately and consistently on retry -- for
+# Karaman specifically, +lon alone recovered it. That is a poisoned cache
+# entry keyed on the precise coordinate that got hammered during the outage,
+# not a real data gap: SoilGrids is 250m-resolution global coverage, and soil
+# texture does not go from "present" to "absent" over a few hundred metres.
+#
+# Cardinal offsets are tried before diagonals because the Karaman case showed
+# the null tile can be narrow on one axis and clear on the other -- a
+# diagonal-only search moves both axes at once and can miss a fix a
+# single-axis nudge would have found.
+#
+# Not every null is this artifact, though -- Antalya (a coastal/urban
+# greenhouse region) stayed null out to 0.05 degrees (~5.5 km) inland in every
+# direction tested, which looks like a genuinely sparser/missing coverage
+# area rather than one poisoned tile. The search below is bounded and falls
+# back to the flat constant rather than searching indefinitely for regions
+# like that.
+NULL_RETRY_OFFSETS_DEG = [
+    (0.0, 0.0),
+    (0.01, 0.0), (-0.01, 0.0), (0.0, 0.01), (0.0, -0.01),
+    (0.02, 0.0), (-0.02, 0.0), (0.0, 0.02), (0.0, -0.02),
+    (0.02, 0.02), (-0.02, -0.02), (0.02, -0.02), (-0.02, 0.02),
+]
+
+
+def _query_point(lon: float, lat: float) -> dict | None:
+    """One SoilGrids request at an exact point. Returns the parsed JSON, or
+    None if the request failed outright after retrying (network/HTTP error,
+    as opposed to a 200 full of nulls, which the caller handles separately).
     """
     for attempt in range(RETRIES):
         try:
             response = requests.get(
                 SOILGRIDS_URL,
-                params={
-                    "lon": region.lng,
-                    "lat": region.lat,
-                    "property": PROPERTIES,
-                    "depth": DEPTHS,
-                    "value": "mean",
-                },
+                params={"lon": lon, "lat": lat, "property": PROPERTIES, "depth": DEPTHS, "value": "mean"},
                 timeout=REQUEST_TIMEOUT_S,
             )
             response.raise_for_status()
-            payload = response.json()
-            break
+            return response.json()
         except requests.RequestException as exc:
-            detail = ""
-            response = getattr(exc, "response", None)
-            if response is not None:
-                detail = f" [HTTP {response.status_code}: {response.text[:200]!r}]"
             if attempt == RETRIES - 1:
-                print(
-                    f"  {region.name}: SoilGrids unreachable ({type(exc).__name__}){detail} -- falling back",
-                    flush=True,
-                )
+                detail = ""
+                error_response = getattr(exc, "response", None)
+                if error_response is not None:
+                    detail = f" [HTTP {error_response.status_code}: {error_response.text[:200]!r}]"
+                print(f"    ({lon:.4f}, {lat:.4f}): unreachable ({type(exc).__name__}){detail}", flush=True)
                 return None
             time.sleep(2**attempt)
+    return None
 
+
+def _extract_texture(payload: dict) -> dict[str, float] | None:
+    """Depth-weighted sand/clay/OC from one SoilGrids response, or None if any
+    property is missing a depth (a real gap, or the null-tile symptom above)."""
     by_property: dict[str, dict[str, float]] = {}
     for layer in payload["properties"]["layers"]:
         d_factor = layer["unit_measure"]["d_factor"]
@@ -135,14 +159,37 @@ def fetch_texture(region: Region) -> dict[str, float] | None:
 
     sand_pct = depth_weighted("sand")
     clay_pct = depth_weighted("clay")
-    # soc target_units is g/kg; g/kg -> % by weight is /10.
-    soc_gkg = depth_weighted("soc")
+    soc_gkg = depth_weighted("soc")  # target_units is g/kg; g/kg -> % by weight is /10.
     if sand_pct is None or clay_pct is None or soc_gkg is None:
-        print(f"  {region.name}: incomplete SoilGrids response -- falling back", flush=True)
         return None
+    return {"sand_pct": sand_pct, "clay_pct": clay_pct, "oc_pct": soc_gkg / 10.0}
 
-    oc_pct = soc_gkg / 10.0
-    return {"sand_pct": sand_pct, "clay_pct": clay_pct, "oc_pct": oc_pct}
+
+def fetch_texture(region: Region) -> dict[str, float] | None:
+    """Sand%, clay%, organic-matter% near the region's coordinates, depth-
+    weighted to ERA5 swvl1's 0-7cm layer. Tries the exact point first, then a
+    handful of small nearby offsets if the exact point comes back a `null`
+    tile (see NULL_RETRY_OFFSETS_DEG). Returns None only if every offset either
+    fails outright or is also null -- the caller falls back to the flat
+    constant rather than crashing an 18-region batch over one bad coordinate.
+    """
+    for lon_offset, lat_offset in NULL_RETRY_OFFSETS_DEG:
+        lon, lat = region.lng + lon_offset, region.lat + lat_offset
+        payload = _query_point(lon, lat)
+        if payload is None:
+            continue  # request itself failed; try the next offset anyway
+        texture = _extract_texture(payload)
+        if texture is not None:
+            if (lon_offset, lat_offset) != (0.0, 0.0):
+                print(
+                    f"  {region.name}: exact point was a null tile, recovered at "
+                    f"({lon_offset:+.2f}, {lat_offset:+.2f}) deg",
+                    flush=True,
+                )
+            return texture
+
+    print(f"  {region.name}: SoilGrids returned no usable data at any offset -- falling back", flush=True)
+    return None
 
 
 def saxton_rawls_wp_fc(sand_pct: float, clay_pct: float, oc_pct: float) -> tuple[float, float]:
