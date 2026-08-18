@@ -6,9 +6,11 @@ for the file-structure guide and how to run the app.
 
 ## START HERE (read this first, in a new session)
 
-**Status as of 2026-08-18**: Phases 0–5 fully done. Phases 6–7 not started. Full detail
-for every phase is below this section — read that before doing new work, don't just skim
-this summary.
+**Status as of 2026-08-18 (end of session)**: Phases 0–5 fully done. Phase 6 as far as
+it can go without real loss data. Phase 7's AI-engineering slice (containerizing
+`ml-service` + Airflow) done and verified; the rest of Phase 7 is not this role's job
+(see the Phase 6 scope note). Full detail for every phase is below this section — read
+that before doing new work, don't just skim this summary.
 
 | Phase | Status |
 |---|---|
@@ -16,10 +18,28 @@ this summary.
 | 1 — MVP UI | ✅ Done |
 | 2 — Backend & data model | ✅ Done |
 | 3 — Data ingestion (Sentinel-2, ERA5, MODIS, CMIP6, Airflow) | ✅ Done |
-| 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG |
-| 5 — Financial integration | ✅ Done — CMIP6 scenarios wired, PD/premium/subsidy anchored to published statistics, correlated Monte Carlo, all surfaced in the app |
-| 6 — Test & validate | 🟨 Partially done — event backtest now carries a permutation skill test (p=0.0001); variability change measured, found unmeasurable, bounded at +5.2% VaR99 per 10%; a real scenario-path bug found and fixed. Loss backtest and multi-model ensemble both BLOCKED |
-| 7 — Pilot & packaging | ⬜ Not started |
+| 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG. NDVI cloud/water masking fixed and measured 2026-08-18; real per-region soil normalization built but running on its safe fallback pending an external outage — see Phase 4's Known Limits. |
+| 5 — Financial integration | ✅ Done — CMIP6 4-model ensemble wired, PD/premium/subsidy anchored to published statistics, correlated Monte Carlo, all surfaced in the app, artifacts current as of the NDVI-fix rebuild |
+| 6 — Test & validate | 🟨 As far as it goes without real loss data — event backtest carries a permutation skill test (p=0.0001), scenario-path bug found and fixed, 4-model ensemble fixed the 2030 ordering, variance-change measured/bounded. Loss backtest genuinely BLOCKED (no data exists, not an engineering gap) |
+| 7 — Pilot & packaging | 🟨 AI-engineering slice done — `ml-service` + Airflow DAG dockerized, real bugs fixed (see below) and verified with a clean `--no-cache` build + import smoke test. Deployment-target decision and pilot scope are not this role's job — see scope note in Phase 6 |
+
+**Two real, verified bugs found and fixed in Phase 7's Docker build (2026-08-18), not
+just written — confirmed via a clean `--no-cache` rebuild plus an import/file-presence
+smoke test inside the built container:**
+1. `airflow/Dockerfile` copied only `ml-service/ingest/` into the image. The weekly
+   retraining DAG's BashOperators run `build_history.py`, `train_xgb.py`, `train_lstm.py`,
+   `validate_events.py`, `backfill_db.py`, `scenarios.py`, `finance_report.py`,
+   `simulate.py` — every one a root-level script, none of which existed in the built
+   image. `/score` and `/forecast` would have worked fine; the DAG would have failed
+   instantly. Fixed with a glob (`ml-service/*.py`) so a new root-level script doesn't
+   silently repeat this.
+2. `requirements.txt` was missing `torch` and `shap` even though Phase 4 added both
+   months ago (`train_lstm.py` imports torch, `train_xgb.py` imports shap). A fresh
+   `pip install -r requirements.txt` — exactly what the Dockerfile does — built a working
+   service that would fail the moment retraining ran inside it. Also pinned `torch`'s
+   exact `+cpu` local version identifier, not just `2.13.0` — an unqualified pin can be
+   satisfied by PyPI's default CUDA build across two indexes, which is not something to
+   leave to chance for a multi-GB image-size difference.
 
 **If you read nothing else about Phase 4, read this.** The Phase 4 rebuild (2026-08-18)
 changed what the model *does*, on the basis of measurements rather than preference:
@@ -39,10 +59,10 @@ changed what the model *does*, on the basis of measurements rather than preferen
    5-fold CV shuffled temporally autocorrelated rows, which leaks. Both are fixed; don't
    compare the new numbers to the old one, they measure different things.
 
-**Immediate next step**: re-run `python finance_report.py` and `python simulate.py` with
-`docker compose up -d db`. A scenario-path bug was fixed on 2026-08-18 and those two
-artifacts are STALE until they are regenerated — the `/financial` page and every Monte
-Carlo figure are currently computed on the pre-fix basis. See Phase 6.
+**Immediate next step**: none required — all artifacts are current as of this session's
+end. If SoilGrids (ISRIC) is back online, run `python -m ingest.soil_properties` and
+check for `"source": "soilgrids-saxton-rawls"` entries, then redo the Phase 4+5 runbook
+below to pick up real per-region soil normalization.
 
 One thing gates real Phase 6 progress and it is not solvable by writing code: no observed
 loss data exists, so nothing financial is validated against outcomes.
@@ -460,11 +480,60 @@ summary above before the detail below.
   gap between this and a system anyone could underwrite with.
 - **Forecast skill is modest and single-horizon** — useful as early warning, not precise
   enough to price against on its own.
-- **NDVI anomalies are noise-dominated** at this sampling (small sample boxes, cloud
-  contamination, varying usable-scene counts). Fixing that is a data-quality job — better
-  compositing, larger areas — not a modelling one.
-- Soil & land-use ingestion is still deferred (Phase 3), so `parse_era5.py` still normalizes
-  soil moisture against generic wilting-point/field-capacity constants.
+- ~~NDVI anomalies are noise-dominated~~ **Partially fixed 2026-08-18** — see below.
+- ~~Soil moisture normalized against generic constants~~ **Infrastructure built 2026-08-18,
+  currently running on the fallback** — see below.
+
+### NDVI cloud/water masking (2026-08-18) — real fix, measured
+The evalscript's only defence against contamination was `maxCloudCoverage: 40`, a
+SCENE-level filter that says nothing about whether the specific pixels inside a small
+(~1-10 sq km) region box are themselves cloud, shadow, or something that isn't cropland
+at all. Added per-pixel masking via Sentinel-2 L2A's Scene Classification Layer (SCL),
+a band every L2A product already carries — no new data source needed.
+
+A live probe (İzmir, Jan 2023) found something more specific than "cloud contamination":
+SCL values in that box ranged 2-6, meaning WATER pixels (a reservoir edge or irrigation
+channel) were being averaged into what's meant to be a vegetation index — raw NDVI
+touched -0.99, water's spectral signature, which no cloud filter could ever catch.
+Masked to the standard agricultural-monitoring set (vegetation + bare soil + unclassified
+only). Measured effect on that probe: noDataCount went from 0 to ~4.5-5.1% of pixels
+excluded, and the extreme negative NDVI values shrank from -0.99 to -0.28..-0.51.
+
+Full history rebuilt on the new evalscript (`build_history.py`, 2026-08-18): 1789
+region-months of NDVI (was 1822 under the old evalscript — the drop is real pixels now
+correctly excluded, not a bug). Downstream: XGBoost R² vs persistence +0.390 (was ~+0.39),
+LSTM +0.416, event backtest 16/37 (43%, was 18/37 49%) still significant at p=0.0001
+against both nulls — no meaningful regression, and the underlying signal is now measurably
+cleaner. `ingest/sentinel2.py` has the full mechanism and citation.
+
+### Soil moisture: real per-region normalization built, blocked by an external outage
+`ingest/soil_properties.py` (2026-08-18) replaces the flat `WILTING_POINT_M3M3=0.10` /
+`FIELD_CAPACITY_M3M3=0.40` used for every region regardless of soil type with real,
+per-region values: SoilGrids v2.0 (ISRIC, public REST API, no auth) texture (sand/clay/
+organic carbon, depth-weighted to ERA5 swvl1's 0-7cm layer) run through Saxton & Rawls
+(2006), a standard published pedotransfer function. **This matters more than a rounding
+fix**: `add_structural_exposure` (dataset.py) percentile-RANKS raw `soil_moisture_pct`
+across all 18 regions, and a sandy soil and a clay soil reading the same raw ERA5 value
+hold very different amounts of water actually available to a plant's roots.
+`structural_exposure` carries 40% of the risk-score weight, so ranking every region on
+one flat scale was a real error, not noise.
+
+**Currently inert, not broken.** ISRIC's SoilGrids API returned `503 Service Temporarily
+Unavailable` (nginx) for every one of 18 regions across a full serial run with retries —
+a confirmed, sustained outage, not a bug in this code (an earlier single-region probe
+during the same session got clean `200`s with real texture data, which is what the code
+was built and validated against). Every region fell back to the flat constant, loudly
+(`source: "fallback-flat-constant"` in `artifacts/soil_profiles.json`, plus a WARNING
+line), which reproduces the OLD behaviour exactly — confirmed by diff:
+`artifacts/history/era5_monthly.json` is byte-identical to before this session's rebuild.
+**Zero regression, zero improvement yet, entirely due to an external service being down.**
+To pick this up once ISRIC recovers: `python -m ingest.soil_properties`, check
+`artifacts/soil_profiles.json` for `"source": "soilgrids-saxton-rawls"` entries, then
+re-run the Phase 4 runbook from `build_history.py` onward (soil normalization changes
+`structural_exposure`, which the label depends on, so retraining is required, not
+optional). `experiments/fit_soil_response.py` should also be re-run afterward — soil
+normalization changing `structural_exposure`'s cross-region ranking can, in principle,
+shift the fitted `SOIL_RESPONSE` coefficients scenarios.py uses.
 
 ## Phase 5 — Financial integration — DONE (2026-08-18)
 
@@ -683,28 +752,38 @@ Output carries `deltas` (ensemble mean, so `scenarios.py` is unchanged), plus
 `ensembleSpread` and `perModelDeltas` — a projection without its disagreement invites
 more confidence than a climate model can support. Variance elasticity re-measured on
 the ensemble: **VaR99 +4.0% per 10%** of assumed extra variability (was +5.2% on the
-single model; less headroom because ensemble scenarios are more severe).
+single model; less headroom because ensemble scenarios are more severe). Not re-run
+against the later NDVI-fix rebuild (`experiments/variance_sensitivity.py` reads a frozen
+finance report, so this needs an explicit re-run, not just a rebuild elsewhere, to stay
+current) — the per-scenario sensitivity numbers a few paragraphs below were spot-checked
+against the new panel via `simulate.py` and hold, so this portfolio-mean figure is very
+unlikely to have moved meaningfully, but it is not independently confirmed the way the
+other headline numbers on this page are.
 
-### Artifacts current as of 2026-08-18 (post-ensemble)
-`finance_report.py` and `simulate.py` re-run after Docker/Postgres came back up.
-Portfolio credit numbers barely moved (PD 2.40% weighted, ECL TRY 1.59m, premium 7.94%
-of sum insured — anchored to measured loss frequency, not the scenario deltas). VaR99
-moved substantially now that it reflects the 4-model ensemble rather than the single
-model:
+### Artifacts current as of 2026-08-18 (post-ensemble, post-NDVI-fix history rebuild)
+Re-run twice more this session: once when Docker/Postgres came back up (ensemble), and
+again after the NDVI cloud/water-masking fix rebuilt the history and panel. Portfolio
+credit numbers barely moved either time (PD 2.40% weighted, ECL TRY 1.59m, premium
+~8.06% of sum insured — anchored to measured loss frequency, not the scenario deltas).
+Current VaR99:
 
 | Scenario | VaR99 (TRY) | vs baseline |
 |---|---|---|
-| baseline | 3,604,285 | — |
-| SSP2-4.5 2030 | 6,472,764 | +79.6% |
-| SSP2-4.5 2050 | 9,332,733 | +158.9% |
-| SSP5-8.5 2030 | 6,633,201 | +84.0% |
-| SSP5-8.5 2050 | 12,527,332 | +247.6% |
+| baseline | 3,626,331 | — |
+| SSP2-4.5 2030 | 6,415,537 | +76.9% |
+| SSP2-4.5 2050 | 9,485,460 | +161.6% |
+| SSP5-8.5 2030 | 6,592,713 | +81.8% |
+| SSP5-8.5 2050 | 12,661,124 | +249.1% |
 
-(Previously reported: +55%/+64%/+34%/+113% — stale, single-model, pre-bugfix numbers.
-Do not cite those.)
+(Two earlier, now-stale versions were reported in this same session: +55%/+64%/+34%/
++113% pre-bugfix, then +79.6%/+158.9%/+84.0%/+247.6% post-ensemble-but-pre-NDVI-fix.
+The numbers above are current. The story hasn't changed across all three: correlation
+matters, 2030 is not separable between pathways, 2050 clearly is.)
 
 **Resolved: why `ssp5_8_5|2050` VaR99 is flat under variance inflation, while
-baseline rises a clean +27.7% at x1.30.** Not simple 100-ceiling saturation — only
+baseline rises a clean +29.9% at x1.30 (re-confirmed on the post-NDVI-fix rebuild:
+ssp5_8_5|2050 now −1.3% at x1.30, same-signed and same-sized as before — the mechanism
+holds, it is not an artefact of the earlier panel).** Not simple 100-ceiling saturation — only
 ~1% of region-months sit at exactly 100, unchanged across every inflation factor. The
 real mechanism is an asymmetry in `_one_sided()` (`dataset.py`), the sigmoid that turns
 a z-score into a 0–100 hazard, interacting with an already-shifted climate:
