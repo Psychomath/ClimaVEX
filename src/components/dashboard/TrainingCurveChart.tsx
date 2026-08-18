@@ -23,16 +23,18 @@ function CurveTooltip({
   payload,
   label,
   valueFormatter,
+  xLabel,
 }: {
   active?: boolean;
   payload?: { dataKey: string; value: number; color: string }[];
   label?: number;
   valueFormatter: (v: number) => string;
+  xLabel: string;
 }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-lg border border-black/[0.08] bg-surface px-3 py-2 text-xs shadow-md">
-      <p className="mb-1.5 font-medium text-ink">Round {label}</p>
+      <p className="mb-1.5 font-medium text-ink">{xLabel} {label}</p>
       <div className="flex flex-col gap-1">
         {payload.map((entry) => {
           const series = SERIES.find((s) => s.key === entry.dataKey);
@@ -57,6 +59,7 @@ function Curve({
   validation,
   domain,
   valueFormatter,
+  xLabel,
 }: {
   title: string;
   subtitle: string;
@@ -65,6 +68,7 @@ function Curve({
   validation: number[];
   domain: [number, number];
   valueFormatter: (v: number) => string;
+  xLabel: string;
 }) {
   const data = rounds.map((round, i) => ({ round, train: train[i], validation: validation[i] }));
 
@@ -93,7 +97,7 @@ function Curve({
               tickFormatter={valueFormatter}
             />
             <Tooltip
-              content={<CurveTooltip valueFormatter={valueFormatter} />}
+              content={<CurveTooltip valueFormatter={valueFormatter} xLabel={xLabel} />}
               cursor={{ stroke: "var(--color-axis)", strokeWidth: 1 }}
             />
             <Legend
@@ -122,27 +126,39 @@ function Curve({
   );
 }
 
-export function TrainingCurveCharts({ run }: { run: TrainingRun }) {
+/** Both models now solve the same regression task, so there is one curve type
+ * (error against training progress) rather than the old loss+accuracy pair.
+ * Shown side by side because the shapes differ in a way that is the point:
+ * the gradient-boosted model's validation error flattens, while the LSTM's
+ * rises after its best epoch — the same overfitting the early-stopping rule
+ * is there to catch. */
+export function TrainingCurveCharts({ xgboost, lstm }: { xgboost: TrainingRun | null; lstm: TrainingRun | null }) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <Curve
-        title="Loss curve"
-        subtitle="Multiclass log loss per boosting round — lower is better"
-        rounds={run.rounds}
-        train={run.trainLoss}
-        validation={run.validationLoss}
-        domain={[0, "auto" as unknown as number]}
-        valueFormatter={(v) => v.toFixed(2)}
-      />
-      <Curve
-        title="Accuracy curve"
-        subtitle="5-level risk classification accuracy per boosting round"
-        rounds={run.rounds}
-        train={run.trainAccuracy}
-        validation={run.validationAccuracy}
-        domain={[0, 1]}
-        valueFormatter={(v) => `${Math.round(v * 100)}%`}
-      />
+      {xgboost && (
+        <Curve
+          title="XGBoost training curve"
+          subtitle="Mean absolute error per boosting round, in standard deviations — lower is better"
+          rounds={xgboost.rounds}
+          train={xgboost.trainLoss}
+          validation={xgboost.validationLoss}
+          domain={[0, "auto" as unknown as number]}
+          valueFormatter={(v) => v.toFixed(2)}
+          xLabel="Round"
+        />
+      )}
+      {lstm && (
+        <Curve
+          title="LSTM training curve"
+          subtitle="Mean squared error per epoch — the validation rise after the best epoch is overfitting"
+          rounds={lstm.rounds}
+          train={lstm.trainLoss}
+          validation={lstm.validationLoss}
+          domain={[0, "auto" as unknown as number]}
+          valueFormatter={(v) => v.toFixed(2)}
+          xLabel="Epoch"
+        />
+      )}
     </div>
   );
 }

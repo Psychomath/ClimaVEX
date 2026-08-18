@@ -1,0 +1,414 @@
+{
+  "generatedAt": "2026-08-17T21:58:22.271881+00:00",
+  "hitPercentileThreshold": 85.0,
+  "chanceLevel": 0.15,
+  "overallHitRate": 0.4864864864864865,
+  "totalHits": 18,
+  "totalChecked": 37,
+  "caveats": [
+    "18 sampled regions are points, not national coverage; some documented events are scored against the nearest monitored region and marked approximate.",
+    "ERA5 monthly means cannot represent sub-monthly extremes such as flash floods.",
+    "This tests whether the index responds to real events. It is not a validated loss model and does not support financial pricing on its own."
+  ],
+  "events": [
+    {
+      "name": "2020-21 Central Anatolian drought",
+      "hazard": "drought_index",
+      "description": "Turkey's driest year in decades. The Konya closed basin was worst affected; reservoir levels and groundwater fell sharply and Lake Tuz retreated severely.",
+      "approximateLocation": false,
+      "hits": 6,
+      "checked": 15,
+      "hitRate": 0.4,
+      "detail": [
+        {
+          "region": "konya-wheat-district",
+          "year": 2020,
+          "month": 10,
+          "value": 41.9,
+          "percentile": 74.8,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "konya-wheat-district",
+          "year": 2020,
+          "month": 11,
+          "value": 15.9,
+          "percentile": 52.4,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "konya-wheat-district",
+          "year": 2020,
+          "month": 12,
+          "value": 63.4,
+          "percentile": 87.4,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "konya-wheat-district",
+          "year": 2021,
+          "month": 1,
+          "value": 32.4,
+          "percentile": 65.0,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "konya-wheat-district",
+          "year": 2021,
+          "month": 2,
+          "value": 71.4,
+          "percentile": 90.3,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "karaman-mustafa-demir-wheat",
+          "year": 2020,
+          "month": 10,
+          "value": 59.7,
+          "percentile": 86.4,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "karaman-mustafa-demir-wheat",
+          "year": 2020,
+          "month": 11,
+          "value": 0.0,
+          "percentile": 0.0,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "karaman-mustafa-demir-wheat",
+          "year": 2020,
+          "month": 12,
+          "value": 55.2,
+          "percentile": 83.5,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "karaman-mustafa-demir-wheat",
+          "year": 2021,
+          "month": 1,
+          "value": 34.1,
+          "percentile": 66.0,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "karaman-mustafa-demir-wheat",
+          "year": 2021,
+          "month": 2,
+          "value": 36.4,
+          "percentile": 68.0,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "central-anatolia-mixed-portfolio",
+          "year": 2020,
+          "month": 10,
+          "value": 67.8,
+          "percentile": 87.3,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "central-anatolia-mixed-portfolio",
+          "year": 2020,
+          "month": 11,
+          "value": 14.3,
+          "percentile": 53.9,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "central-anatolia-mixed-portfolio",
+          "year": 2020,
+          "month": 12,
+          "value": 79.9,
+          "percentile": 96.1,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "central-anatolia-mixed-portfolio",
+          "year": 2021,
+          "month": 1,
+          "value": 59.6,
+          "percentile": 80.4,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "central-anatolia-mixed-portfolio",
+          "year": 2021,
+          "month": 2,
+          "value": 71.0,
+          "percentile": 91.2,
+          "hit": true,
+          "status": "hit"
+        }
+      ]
+    },
+    {
+      "name": "Summer 2021 drought and heat (Mediterranean)",
+      "hazard": "heat_stress",
+      "description": "Extreme heat and desiccation across southwestern Turkey, the conditions underlying the late-July 2021 Manavgat wildfires.",
+      "approximateLocation": false,
+      "hits": 2,
+      "checked": 6,
+      "hitRate": 0.3333333333333333,
+      "detail": [
+        {
+          "region": "antalya-greenhouse-region",
+          "year": 2021,
+          "month": 7,
+          "value": 42.9,
+          "percentile": 68.0,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "antalya-greenhouse-region",
+          "year": 2021,
+          "month": 8,
+          "value": 92.4,
+          "percentile": 96.1,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "izmir-olive-farms",
+          "year": 2021,
+          "month": 7,
+          "value": 46.9,
+          "percentile": 69.3,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "izmir-olive-farms",
+          "year": 2021,
+          "month": 8,
+          "value": 62.8,
+          "percentile": 76.2,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "manisa-vineyards",
+          "year": 2021,
+          "month": 7,
+          "value": 58.2,
+          "percentile": 72.3,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "manisa-vineyards",
+          "year": 2021,
+          "month": 8,
+          "value": 80.5,
+          "percentile": 89.1,
+          "hit": true,
+          "status": "hit"
+        }
+      ]
+    },
+    {
+      "name": "August 2021 Black Sea floods",
+      "hazard": "flood_exposure",
+      "description": "Catastrophic flooding across the western Black Sea coast. The centre was Kastamonu/Sinop/Bartin, which this portfolio does not monitor.",
+      "approximateLocation": true,
+      "hits": 2,
+      "checked": 2,
+      "hitRate": 1.0,
+      "detail": [
+        {
+          "region": "ordu-hazelnut-belt",
+          "year": 2021,
+          "month": 8,
+          "value": 95.4,
+          "percentile": 95.7,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "samsun-carsamba-plain",
+          "year": 2021,
+          "month": 8,
+          "value": 82.5,
+          "percentile": 94.2,
+          "hit": true,
+          "status": "hit"
+        }
+      ]
+    },
+    {
+      "name": "March 2023 Sanliurfa floods",
+      "hazard": "flood_exposure",
+      "description": "Severe flooding in Sanliurfa and Adiyaman weeks after the February 2023 earthquakes, inundating farmland across the GAP region.",
+      "approximateLocation": false,
+      "hits": 2,
+      "checked": 2,
+      "hitRate": 1.0,
+      "detail": [
+        {
+          "region": "sanliurfa-cotton-zone",
+          "year": 2023,
+          "month": 3,
+          "value": 85.4,
+          "percentile": 97.1,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "diyarbakir-wheat-plain",
+          "year": 2023,
+          "month": 3,
+          "value": 59.3,
+          "percentile": 88.3,
+          "hit": true,
+          "status": "hit"
+        }
+      ]
+    },
+    {
+      "name": "August 2023 heat wave",
+      "hazard": "heat_stress",
+      "description": "Record-breaking temperatures across southeastern Turkey.",
+      "approximateLocation": false,
+      "hits": 2,
+      "checked": 3,
+      "hitRate": 0.6666666666666666,
+      "detail": [
+        {
+          "region": "sanliurfa-cotton-zone",
+          "year": 2023,
+          "month": 8,
+          "value": 94.6,
+          "percentile": 95.1,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "adana-cukurova-delta",
+          "year": 2023,
+          "month": 8,
+          "value": 69.7,
+          "percentile": 82.5,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "diyarbakir-wheat-plain",
+          "year": 2023,
+          "month": 8,
+          "value": 88.4,
+          "percentile": 94.2,
+          "hit": true,
+          "status": "hit"
+        }
+      ]
+    },
+    {
+      "name": "2024 record heat",
+      "hazard": "heat_stress",
+      "description": "Turkey's warmest year on record, with a severe and prolonged summer heat anomaly.",
+      "approximateLocation": false,
+      "hits": 4,
+      "checked": 9,
+      "hitRate": 0.4444444444444444,
+      "detail": [
+        {
+          "region": "sanliurfa-cotton-zone",
+          "year": 2024,
+          "month": 6,
+          "value": 97.7,
+          "percentile": 99.0,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "sanliurfa-cotton-zone",
+          "year": 2024,
+          "month": 7,
+          "value": 70.4,
+          "percentile": 80.6,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "sanliurfa-cotton-zone",
+          "year": 2024,
+          "month": 8,
+          "value": 73.7,
+          "percentile": 83.5,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "konya-wheat-district",
+          "year": 2024,
+          "month": 6,
+          "value": 96.9,
+          "percentile": 99.0,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "konya-wheat-district",
+          "year": 2024,
+          "month": 7,
+          "value": 43.0,
+          "percentile": 70.9,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "konya-wheat-district",
+          "year": 2024,
+          "month": 8,
+          "value": 0.0,
+          "percentile": 0.0,
+          "hit": false,
+          "status": "miss"
+        },
+        {
+          "region": "adana-cukurova-delta",
+          "year": 2024,
+          "month": 6,
+          "value": 97.2,
+          "percentile": 98.1,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "adana-cukurova-delta",
+          "year": 2024,
+          "month": 7,
+          "value": 83.6,
+          "percentile": 91.3,
+          "hit": true,
+          "status": "hit"
+        },
+        {
+          "region": "adana-cukurova-delta",
+          "year": 2024,
+          "month": 8,
+          "value": 63.7,
+          "percentile": 78.6,
+          "hit": false,
+          "status": "miss"
+        }
+      ]
+    }
+  ]
+}

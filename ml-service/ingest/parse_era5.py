@@ -17,6 +17,7 @@ Unit/scale notes:
 
 from __future__ import annotations
 
+import calendar
 import zipfile
 from pathlib import Path
 
@@ -24,6 +25,13 @@ import xarray as xr
 
 WILTING_POINT_M3M3 = 0.10
 FIELD_CAPACITY_M3M3 = 0.40
+
+
+def soil_moisture_pct_from_m3m3(soil_water_m3m3: float) -> float:
+    """Shared normalization (see module docstring) — was duplicated inline in
+    each parser before the monthly-means parser was added."""
+    pct = (soil_water_m3m3 - WILTING_POINT_M3M3) / (FIELD_CAPACITY_M3M3 - WILTING_POINT_M3M3) * 100
+    return max(0.0, min(100.0, pct))
 
 
 def _extract(zip_path: Path) -> Path:
@@ -54,6 +62,57 @@ def parse_era5_snapshot(zip_path: Path) -> dict:
         "rainfallMm": round(rainfall_mm, 2),
         "soilMoisturePct": round(soil_moisture_pct, 1),
     }
+
+
+def parse_era5_monthly_means(zip_path: Path) -> list[dict]:
+    """Parses ERA5 *monthly means* (era5.request_region_monthly_means) into one
+    record per calendar month.
+
+    The precipitation unit differs from the hourly product and is the easiest
+    thing in this file to get wrong: for monthly_averaged_reanalysis, `tp` is
+    the mean *daily* accumulation in metres/day, NOT a monthly total and NOT
+    an hourly rate. The month's total is therefore:
+
+        tp [m/day] * 1000 [mm/m] * days_in_that_month
+
+    Verified against Karaman June/July 2024 (7.0mm / 5.3mm) -- correctly low
+    for a Central Anatolian summer, and it would have been ~30x too large if
+    the value were an hourly rate, or ~30x too small if it were already a
+    monthly total. Leap years are handled by calendar.monthrange, which is why
+    the day count is computed per month rather than assumed to be 30.
+    """
+    extract_dir = _extract(zip_path)
+    # Monthly means arrive in two files by step type: "avgua" (average of
+    # instantaneous fields -> t2m, swvl1) and "avgad" (average of daily
+    # accumulations -> tp). Different names from the hourly product's
+    # instant/accum files, same underlying split.
+    instant_path = next(extract_dir.glob("*stepType-avgua.nc"))
+    accum_path = next(extract_dir.glob("*stepType-avgad.nc"))
+
+    instant = xr.open_dataset(instant_path)
+    accum = xr.open_dataset(accum_path)
+
+    results = []
+    for i in range(instant.sizes["valid_time"]):
+        timestamp = instant["valid_time"].values[i]
+        year = int(str(timestamp)[:4])
+        month = int(str(timestamp)[5:7])
+        days_in_month = calendar.monthrange(year, month)[1]
+
+        temperature_c = float(instant["t2m"].isel(valid_time=i).mean()) - 273.15
+        soil_water_m3m3 = float(instant["swvl1"].isel(valid_time=i).mean())
+        rainfall_mm = float(accum["tp"].isel(valid_time=i).mean()) * 1000 * days_in_month
+
+        results.append(
+            {
+                "year": year,
+                "month": month,
+                "temperatureC": round(temperature_c, 2),
+                "rainfallMm": round(rainfall_mm, 2),
+                "soilMoisturePct": round(soil_moisture_pct_from_m3m3(soil_water_m3m3), 1),
+            }
+        )
+    return sorted(results, key=lambda r: (r["year"], r["month"]))
 
 
 def parse_era5_history(zip_path: Path) -> list[dict]:

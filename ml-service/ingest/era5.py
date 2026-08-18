@@ -106,6 +106,52 @@ def request_region_history(
     return target
 
 
+def request_region_monthly_means(
+    client: cdsapi.Client,
+    region: Region,
+    years: list[str],
+    months: list[str] | None = None,
+) -> Path:
+    """Multi-year monthly history from ERA5's *monthly means* product, in one
+    request per region.
+
+    Why this replaced request_region_history() for training-data work
+    (2026-08-18): that function sampled a single day per month (the 15th) from
+    the hourly product, so "rainfallMm" was really "how much rain fell on the
+    15th." On real data that came out as exactly 0.00 for 60% of months --
+    not because those months were dry, but because it happens not to rain on
+    any given day in a semi-arid climate. A label built on that is mostly
+    reading sampling noise.
+
+    The monthly-means product gives the TRUE monthly average of every hour in
+    the month, computed by ECMWF from the full hourly archive. No sampling
+    gap, exact by construction, a far smaller download, and it returns in
+    ~80s instead of the hourly product's long queue. For a dataset whose rows
+    are months, this is simply the correct product to be asking for.
+    """
+    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    months = months or [f"{m:02d}" for m in range(1, 13)]
+    target = ARTIFACTS_DIR / f"{region.id}-monthly-{years[0]}-{years[-1]}.nc"
+    client.retrieve(
+        "reanalysis-era5-single-levels-monthly-means",
+        {
+            "product_type": ["monthly_averaged_reanalysis"],
+            "variable": VARIABLES,
+            "year": years,
+            "month": months,
+            # Monthly means still carry a "time" axis, but for
+            # monthly_averaged_reanalysis it has a single valid value of
+            # 00:00 -- the month's average over all hours, not midnight only.
+            "time": ["00:00"],
+            "area": area_for(region),
+            "data_format": "netcdf",
+            "download_format": "unarchived",
+        },
+        str(target),
+    )
+    return target
+
+
 def ingest_all(year: str, month: str, days: list[str]) -> dict[str, Path]:
     client = get_client()
     results = {}

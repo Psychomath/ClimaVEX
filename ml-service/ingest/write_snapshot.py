@@ -48,16 +48,26 @@ def latest_snapshot(cur, region_id: str) -> dict | None:
     return dict(zip(cols, row))
 
 
-def insert_snapshot(cur, region_id: str, values: dict) -> None:
+def insert_snapshot(cur, region_id: str, values: dict, recorded_at: datetime | None = None) -> None:
+    # recorded_at defaults to now(), but callers ingesting a specific calendar
+    # month pass that month's date instead, so the row is timestamped by the
+    # period it describes rather than by when the job ran.
+    recorded_at = recorded_at or datetime.now(timezone.utc)
     cur.execute(
         """
         INSERT INTO climate_snapshots
             (id, "regionId", "rainfallMm", "temperatureC", "soilMoisturePct",
              "vegetationIndex", "droughtIndex", "floodExposure", "recordedAt")
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (id) DO UPDATE SET
+            "rainfallMm" = EXCLUDED."rainfallMm", "temperatureC" = EXCLUDED."temperatureC",
+            "soilMoisturePct" = EXCLUDED."soilMoisturePct",
+            "vegetationIndex" = EXCLUDED."vegetationIndex",
+            "droughtIndex" = EXCLUDED."droughtIndex",
+            "floodExposure" = EXCLUDED."floodExposure"
         """,
         (
-            f"real-{region_id}-{int(datetime.now(timezone.utc).timestamp())}",
+            f"real-{region_id}-{recorded_at:%Y-%m}",
             region_id,
             values["rainfallMm"],
             values["temperatureC"],
@@ -65,7 +75,7 @@ def insert_snapshot(cur, region_id: str, values: dict) -> None:
             values["vegetationIndex"],
             values["droughtIndex"],
             values["floodExposure"],
-            datetime.now(timezone.utc),
+            recorded_at,
         ),
     )
 
@@ -80,7 +90,7 @@ DEFAULT_SNAPSHOT = {
 }
 
 
-def write_partial_updates(field_updates: dict[str, dict]) -> list[str]:
+def write_partial_updates(field_updates: dict[str, dict], recorded_at: datetime | None = None) -> list[str]:
     """field_updates: {region_id: {field_name: value, ...}} — only the fields
     a given ingestion run actually has real values for. Everything else is
     carried forward from that region's previous snapshot. Values are
@@ -102,7 +112,7 @@ def write_partial_updates(field_updates: dict[str, dict]) -> list[str]:
                         continue
                     previous = latest_snapshot(cur, region.id) or DEFAULT_SNAPSHOT
                     values = validate_snapshot_values(region.id, {**previous, **updates})
-                    insert_snapshot(cur, region.id, values)
+                    insert_snapshot(cur, region.id, values, recorded_at)
                     written.append(region.id)
     finally:
         conn.close()
