@@ -63,5 +63,26 @@ retrain from scratch, see the Phase 4 runbook in `PLAN.md`. The Airflow
 scheduler (`airflow/`, `docker compose up -d airflow`) runs that same chain
 weekly.
 
-A detailed, structured breakdown of the file layout will go here once we
-write it together — not yet.
+## File layout
+
+Two halves that talk over REST, not a shared codebase:
+
+- **`src/`** — the Next.js app a user opens. Pages live in
+  `src/app/(dashboard)/` (portfolio, regions/[id], model, financial,
+  reports/[id]), API routes in `src/app/api/`. `src/lib/ml.ts` is the one
+  place that knows how to read `ml-service/artifacts/*.json` — every other
+  frontend file goes through it rather than the file paths directly.
+- **`ml-service/`** — Python: fetches the data, trains the models, computes
+  the financial layer. `ingest/` has one file per data source (`sentinel2.py`,
+  `era5.py`, `cmip6.py`, `soil_properties.py`, …); the numbered pipeline
+  (`build_history.py` → `dataset.py` → `train_xgb.py` → … → `simulate.py`)
+  lives at the top level and writes everything the app reads into
+  `artifacts/`. `experiments/` holds scripts that aren't part of any
+  pipeline but are evidence for a design decision — read one before assuming
+  its conclusion is wrong.
+
+**Full breakdown, including what every `ingest/` and `experiments/` file
+does, the artifact-file table (who writes each JSON, who reads it), and the
+exact run order** — see [`PLAN.md`'s "Repo layout" section](PLAN.md#repo-layout).
+This file stays short on purpose; PLAN.md is where the detail — and the
+reasoning behind it — lives.

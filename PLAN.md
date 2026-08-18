@@ -863,33 +863,134 @@ so the sweep can run with the database down; it is also wired into `simulate.py`
 4. **Hosting/dev infra:** Local Docker dev for now (Postgres/PostGIS via Docker Compose).
    Vercel/Neon deployment deferred until pilot-ready.
 
-## Repo layout (actual, as of this writing — supersedes the original planning
-## sketch, which said "app/" not "src/app/" and didn't have airflow/ at all)
+## Repo layout
+
+(Actual, as of 2026-08-19 — supersedes the original planning sketch, which said
+"app/" not "src/app/" and didn't have `airflow/` at all.)
+
+Two halves that talk over REST, not a shared codebase: `src/` is the Next.js
+app a user opens; `ml-service/` is the Python side that produces every number
+`src/` displays, either live (FastAPI, for the forecast card) or as JSON
+artifacts committed to the repo (everything else — the app reads
+`ml-service/artifacts/*.json` straight off disk, see `src/lib/ml.ts`).
+
 ```
 ClimaVEX/
-├── src/app/             # Next.js 16 frontend (App Router) + API routes
-├── prisma/              # Prisma schema + migrations
-├── ml-service/
-│   ├── ingest/            # Sentinel-2, ERA5, CMIP6, MODIS ingestion, validation, scoring
-│   ├── app/               # FastAPI service (/health, /index, /score, /forecast)
-│   ├── experiments/       # forecast_skill.py — evidence for the target choice
-│   ├── dataset.py         # panel, climatology, hazard index, supervised windowing
-│   ├── build_history.py   # reproducible 18-region multi-year backfill
-│   ├── train_xgb.py       # deployed drought-forecast model + TreeSHAP
-│   ├── train_lstm.py      # sequence-model comparison (PyTorch)
-│   ├── validate_events.py # backtest against documented climate events
-│   ├── backfill_db.py     # writes computed risk scores into Postgres
-│   ├── build_projections.py # CMIP6 download + delta-change bias correction
-│   ├── scenarios.py       # projects the risk index to 2030/2050
-│   ├── finance.py         # PD, premium, subsidy — pure functions, no I/O
-│   ├── portfolio.py       # assembles exposure + risk from Postgres
-│   ├── finance_report.py  # writes the financial artifact the app reads
-│   └── simulate.py        # correlated Monte Carlo portfolio loss
+├── src/                          Next.js 16 (App Router) frontend + API routes
+│   ├── app/
+│   │   ├── (dashboard)/            the pages: portfolio, regions/[id], model,
+│   │   │                           financial, reports/[id] — one folder per page
+│   │   └── api/                    route handlers the pages call: regions,
+│   │                               regions/[id]/forecast (proxies FastAPI),
+│   │                               portfolio, loans, alerts, reports, scenario
+│   ├── components/
+│   │   ├── dashboard/               charts and cards (ClimateScenarioChart,
+│   │   │                            DroughtForecastCard, TrainingCurveChart, …)
+│   │   ├── layout/                  Sidebar and page chrome
+│   │   └── ui/                      generic building blocks
+│   └── lib/
+│       ├── ml.ts                    reads ml-service/artifacts/*.json — the
+│       │                            ONE place that knows those file paths
+│       ├── data.ts                  Prisma queries for live DB data
+│       └── types.ts                 shared TS types, mirrors the JSON shapes
+│                                    ml.ts reads and finance.py/scenarios.py write
+│
+├── prisma/                       schema.prisma (Postgres/PostGIS), migrations, seed.ts
+│
+├── ml-service/                   Python — data pipeline, models, financial engine
+│   ├── ingest/                     fetches + parses each raw data source. One
+│   │   │                           file per source, one parser per format:
+│   │   ├── regions.py                the 18 monitored/training coordinates —
+│   │   │                             the one file almost everything else imports
+│   │   ├── sentinel2.py              NDVI via Copernicus Statistical API (SCL
+│   │   │                             cloud/water masking lives here)
+│   │   ├── era5.py / parse_era5.py   weather + soil moisture via CDS
+│   │   │                             (soil normalization lives in parse_era5.py)
+│   │   ├── soil_properties.py        real per-region wilting-point/field-
+│   │   │                             capacity from SoilGrids + Saxton-Rawls
+│   │   ├── cmip6.py / parse_cmip6.py 2030/2050 climate projections, ensemble
+│   │   ├── modis.py / parse_modis.py NASA MODIS NDVI — unused fallback path,
+│   │   │                             kept for reference, not in any runbook
+│   │   ├── validate.py               plausible-range checks every writer runs
+│   │   │                             values through before they reach Postgres
+│   │   ├── write_snapshot.py         inserts ClimateSnapshot rows
+│   │   ├── score_snapshot.py         scores the newest snapshot into RiskScore
+│   │   ├── run_full_ingestion.py     the live weekly entry point (what Airflow
+│   │   │                             actually schedules)
+│   │   └── run_era5_ingestion.py     SUPERSEDED, kept for reference only — see
+│   │                                 its own docstring, not in any runbook
+│   ├── app/                        FastAPI service: /health, /index, /score,
+│   │                               /forecast — the only part of ml-service that
+│   │                               runs continuously rather than on a schedule
+│   ├── experiments/                 evidence scripts a decision depends on —
+│   │   │                            keep these, deleting one deletes the reason
+│   │   │                            behind a design choice, not just a script:
+│   │   ├── forecast_skill.py          why the model predicts soil moisture,
+│   │   │                              not the risk level
+│   │   ├── variance_change.py         why CMIP6's variability change is left
+│   │   │                              unfitted (measured to be unmeasurable)
+│   │   ├── variance_sensitivity.py    bounds that unfitted assumption's effect
+│   │   │                              on VaR99
+│   │   └── fit_soil_response.py       reproducible refit of scenarios.py's
+│   │                                  SOIL_RESPONSE constant
+│   ├── artifacts/                  every JSON/model file src/ or the DAGs read
+│   │   │                           or write — see "Artifacts" below
+│   ├── dataset.py                  panel assembly, climatology, the
+│   │                                deterministic risk index, supervised windows
+│   ├── build_history.py            reproducible 18-region multi-year backfill
+│   │                                (calls ingest/sentinel2.py + ingest/era5.py)
+│   ├── train_xgb.py                deployed drought-forecast model + TreeSHAP
+│   ├── train_lstm.py               sequence-model comparison (PyTorch)
+│   ├── validate_events.py          backtest against documented climate events,
+│   │                                with a permutation significance test
+│   ├── backfill_db.py              writes the computed risk index into Postgres
+│   ├── build_projections.py        CMIP6 ensemble download + delta-change
+│   │                                bias correction (excluded from the weekly DAG)
+│   ├── scenarios.py                applies CMIP6 deltas, re-scores 2030/2050
+│   ├── finance.py                  PD, premium, subsidy — pure functions, no I/O
+│   ├── portfolio.py                assembles exposure + risk from Postgres
+│   ├── finance_report.py           writes the financial artifact the app reads
+│   ├── simulate.py                 correlated Monte Carlo portfolio loss
+│   └── requirements.txt
+│
 ├── airflow/
-│   ├── Dockerfile
-│   └── dags/              # climavex_weekly_ingestion + climavex_weekly_retraining
-├── docker-compose.yml    # db, airflow-db, airflow services
-├── reference/            # pitch deck PDF (gitignored, not in the repo)
-├── PLAN.md
-└── README.md
+│   ├── Dockerfile                  bakes ml-service's deps + scripts into the
+│   │                                Airflow image (see its own comments for
+│   │                                two real bugs found and fixed here)
+│   └── dags/
+│       ├── climavex_ingestion_dag.py   weekly: run_full_ingestion.py
+│       └── climavex_retraining_dag.py  weekly: the full Phase 4+5 runbook
+│                                        except build_projections.py
+│
+├── docker-compose.yml             db, airflow-db, airflow services
+├── reference/                     pitch deck PDF (gitignored, not in the repo)
+├── PLAN.md                        the detailed build log — what, why, and what
+│                                    it measured, phase by phase; read before
+│                                    changing anything ml-service
+└── README.md                      quick orientation + how to run it
 ```
+
+**Artifacts (`ml-service/artifacts/`), what each one is and who reads it:**
+
+| File | Written by | Read by |
+|---|---|---|
+| `history/sentinel2_ndvi.json`, `history/era5_monthly.json` | `build_history.py` | `dataset.py` |
+| `soil_profiles.json` | `ingest/soil_properties.py` | `parse_era5.py` callers (`build_history.py`, `run_full_ingestion.py`) |
+| `training_panel.csv` | `dataset.py` | every training/experiment script |
+| `xgb-model.json`, `xgb-training-run.json` | `train_xgb.py` | FastAPI `app/main.py`, `src/app/(dashboard)/model` |
+| `lstm-model.pt`, `lstm-training-run.json` | `train_lstm.py` | `src/app/(dashboard)/model` (comparison table) |
+| `event-validation.json` | `validate_events.py` | `src/app/(dashboard)/model` |
+| `projections/cmip6_deltas.json` | `build_projections.py` | `scenarios.py` |
+| `scenario-projections.json` | `scenarios.py` | `src/app/api/scenario`, `ClimateScenarioChart` |
+| `finance-report.json` | `finance_report.py` | `src/app/(dashboard)/financial` |
+| `monte-carlo.json` | `simulate.py` | `src/app/(dashboard)/financial` |
+| `variance-sensitivity.json` | `experiments/variance_sensitivity.py` | nowhere in the app yet — PLAN.md only |
+
+**Run order matters** — each stage reads the previous stage's artifact, so running
+out of order silently uses stale data rather than erroring. Full sequence:
+`ingest/soil_properties.py` → `build_history.py` → `dataset.py` → `train_xgb.py`
+→ `train_lstm.py` → `validate_events.py` → `backfill_db.py` → `build_projections.py`
+→ `scenarios.py` → `finance_report.py` → `simulate.py`. The weekly retraining DAG
+runs this same sequence minus `soil_properties.py` (static, re-run by hand) and
+`build_projections.py` (multi-decade deltas, re-run by hand when the region/model/
+horizon set changes).
