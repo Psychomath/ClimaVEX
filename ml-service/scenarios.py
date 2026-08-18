@@ -49,17 +49,23 @@ from dataset import ARTIFACTS_DIR, add_hazards, build_panel, climatology_stats
 
 PROJECTIONS_PATH = ARTIFACTS_DIR / "projections" / "cmip6_deltas.json"
 
-# Fitted on the 1822-month panel: z_soil ~ b_rain*z_rain + b_temp*z_temp,
-# R^2 = 0.50. Signs are the physical expectation -- rain wets the soil, heat
-# dries it -- and the magnitudes say soil-moisture anomalies track precipitation
-# anomalies far more strongly than temperature, which is what a soil-water
-# balance would predict.
+# Fitted on the 1789-month panel (experiments/fit_soil_response.py):
+# z_soil ~ b_rain*z_rain + b_temp*z_temp, R^2 = 0.48. Signs are the physical
+# expectation -- rain wets the soil, heat dries it -- and the magnitudes say
+# soil-moisture anomalies track precipitation anomalies far more strongly than
+# temperature, which is what a soil-water balance would predict.
+#
+# Refit 2026-08-18 after the history rebuild (NDVI cloud/water masking +
+# per-region soil normalization infrastructure); moved from
+# {0.623, -0.124, R^2 0.498} to this, a small shift consistent with a changed
+# panel, not a changed relationship -- run experiments/fit_soil_response.py
+# again after any future panel rebuild rather than assume these still apply.
 #
 # This is a first-order empirical transfer, NOT a land-surface model. It carries
 # no soil type, no rooting depth, no irrigation, and no memory of last month's
 # moisture. It is used only to move soil moisture in response to a projected
 # climate shift; observed soil moisture is never touched by it.
-SOIL_RESPONSE = {"z_rain": 0.623, "z_temp": -0.124, "r_squared": 0.498}
+SOIL_RESPONSE = {"z_rain": 0.587, "z_temp": -0.135, "r_squared": 0.480}
 
 
 def load_deltas() -> dict:
