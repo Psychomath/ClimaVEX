@@ -25,7 +25,7 @@ TWO LIMITS THAT MATTER, both consequences of delta-change:
     ratio far above any signal, measured in experiments/variance_change.py --
     so it is left as the explicit ASSUMPTION_VARIANCE_INFLATION knob rather
     than fitted. Its consequence is bounded instead of hand-waved: VaR99 moves
-    roughly +5% per 10% of assumed extra variability
+    roughly +4% per 10% of assumed extra variability
     (experiments/variance_sensitivity.py).
   - Vegetation is not projected. CMIP6 supplies temperature and precipitation,
     not NDVI, and Phase 4 measured that weather does not predict NDVI anomalies
@@ -264,7 +264,7 @@ def scenario_summary(region_ids: list[str] | None = None) -> dict:
             "weather was measured not to predict NDVI anomalies in this dataset.",
             f"Soil moisture is projected through a first-order empirical response "
             f"(R^2 {SOIL_RESPONSE['r_squared']:.2f}), not a land-surface model.",
-            "Emissions pathways barely diverge before ~2040, and this is a SINGLE model run, so the 2030 ordering between SSP2-4.5 and SSP5-8.5 is dominated by the model's internal variability rather than by emissions — SSP2-4.5 shows the larger 2030 loss here. Only the 2050 gap (SSP5-8.5 clearly worse) reflects the scenarios themselves. Separating them properly at 2030 needs a multi-model ensemble.",
+            "Emissions pathways barely diverge before ~2040, and the 4-model ensemble now measures that rather than asserting it: at 2030 SSP5-8.5 exceeds SSP2-4.5 in all six regions (correct ordering, unlike the earlier single model), but by ~0.05 C against an across-model spread of ~0.6 C, so the two pathways are NOT separable at 2030. The 2050 gap is comparable to the spread and is the one that reflects the scenarios themselves.",
         ],
         "meanAnnualPeakRisk": summary,
     }

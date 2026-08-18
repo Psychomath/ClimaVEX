@@ -600,8 +600,7 @@ deployment-target decision and the pilot scope are not engineering tasks.
 - [x] Change in climate variability: measured, found unmeasurable, bounded instead
 - [x] Real bug found and fixed in the Phase 5 scenario path (see below)
 - [ ] Backtest against **loss** data — BLOCKED, no loss history exists (see Phase 5)
-- [ ] Multi-model CMIP6 ensemble — NOT blocked, `CDS_API_KEY` is present; this is the
-      largest outstanding modelling defect and the next real piece of ML work
+- [x] **Multi-model CMIP6 ensemble** — built, 4 models, and it fixed what it was meant to
 - [ ] User testing with sample bank/insurer workflows — not an AI-engineering task
 
 ### The scenario bug: a zero-delta projection was not a no-op
@@ -652,11 +651,46 @@ season-matched null, p = 0.0001 on both.** The index does distinguish real event
 months from ordinary months of the same season. The two nulls nearly coincide
 because the hazard columns are anomaly-based and so carry little raw seasonality.
 
+### Multi-model CMIP6 ensemble (`build_projections.py`, `ingest/cmip6.py`)
+Phase 5's single model was the binding limitation on the whole scenario story. Now
+**4 models across 4 centres spanning ECS 2.6–5.3 K**: MPI-ESM1-2-LR (3.0), MIROC6
+(2.6), IPSL-CM6A-LR (4.6), UKESM1-0-LL (5.3). Models are chosen to span climate
+sensitivity *and* independent lineage — models sharing a code ancestor share their
+errors, so an ensemble of close relatives double-counts one point of view. Each model
+is delta-corrected against **its own** baseline before averaging; pooling raw absolutes
+across different grids and biases would be meaningless.
+
+**It fixed the defect it was built for.** At 2030 SSP5-8.5 now exceeds SSP2-4.5 in all
+six regions — the physically correct ordering, which the single model got backwards.
+But the 2030 gap (~0.05 °C) is an order of magnitude below the across-model spread
+(~0.6 °C), so the ensemble also *demonstrates* the two pathways are not separable at
+2030 rather than asserting it. At 2050 the gap (Konya +1.64 vs +2.27 °C) is comparable
+to the spread, and SSP5-8.5 is worse in every region.
+
+**Request shape fixed too.** The old code requested one box per region, but `area` is
+only a crop — six identical grid pulls for the same cells. Turkey is now downloaded
+whole once per model/experiment/variable and each region read out locally: **30
+requests for 5 models where the old shape needed 180**. Runtime 1261s.
+
+**NorESM2-LM excluded, documented in `UNAVAILABLE_MODELS`.** Both SSP experiments
+download fine but both historical requests fail server-side with `RoocsValueError`
+behind HTTP 400, reproducible on retry, while the identical request shape succeeds for
+the other four. No baseline means nothing to bias-correct against. The completeness
+guard in `build_projections.py` caught it automatically. Cost worth stating: it was the
+ECS 2.5 low-sensitivity anchor, so the ensemble's low end now rests on MIROC6 alone.
+
+Output carries `deltas` (ensemble mean, so `scenarios.py` is unchanged), plus
+`ensembleSpread` and `perModelDeltas` — a projection without its disagreement invites
+more confidence than a climate model can support. Variance elasticity re-measured on
+the ensemble: **VaR99 +4.0% per 10%** of assumed extra variability (was +5.2% on the
+single model; less headroom because ensemble scenarios are more severe).
+
 ### Stale artifacts — MUST re-run when Postgres is up
 The scenario fix changed the projections, but `finance_report.py` and `simulate.py`
 both read exposure from Postgres, and Docker would not start in that session. So:
 
-- `scenario-projections.json` — regenerated, current.
+- `scenario-projections.json` — regenerated on the 4-model ensemble, current.
+- `projections/cmip6_deltas.json` — rebuilt as the ensemble, current.
 - `finance-report.json`, `monte-carlo.json` — **STALE**, still computed on the
   contaminated basis. The `/financial` page and the Monte Carlo figures are wrong
   until someone runs, with `docker compose up -d db`:

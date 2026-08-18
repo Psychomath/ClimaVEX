@@ -21,6 +21,68 @@ from pathlib import Path
 import xarray as xr
 
 
+GRIDDED_VARIABLES = {
+    # CDS name -> (netCDF prefix, netCDF variable, output field, converter)
+    "near_surface_air_temperature": ("tas", "tas", "temperatureC", lambda v: v - 273.15),
+    "precipitation": ("pr", "pr", "rainfallMmPerDay", lambda v: v * 86400.0),
+}
+
+
+def _region_mean(data, region, half_width: float):
+    """Mean over the grid cells covering a region, from a Turkey-wide field.
+
+    Two things this has to survive, both of which produce silently wrong numbers
+    rather than errors:
+
+      LATITUDE ORDER. Several CMIP6 grids are stored north-to-south. xarray's
+      `slice` follows the stored order, so a south-to-north slice on a
+      descending axis selects NOTHING and returns an empty array. Sorting first
+      makes the slice direction-independent.
+
+      A BOX THAT FALLS BETWEEN CELLS. On a coarse grid a small region can miss
+      every cell centre, which again yields an empty selection rather than a
+      complaint. Falling back to the single nearest cell keeps the region in the
+      ensemble; dropping it would quietly shrink the portfolio instead.
+    """
+    field = data.sortby("lat").sortby("lon")
+    box = field.sel(
+        lat=slice(region.lat - half_width, region.lat + half_width),
+        lon=slice(region.lng - half_width, region.lng + half_width),
+    )
+    if box.sizes.get("lat", 0) == 0 or box.sizes.get("lon", 0) == 0:
+        return field.sel(lat=region.lat, lon=region.lng, method="nearest")
+    return box.mean(dim=["lat", "lon"])
+
+
+def parse_gridded_monthly(zip_path: Path, variable: str, regions, half_width: float) -> dict[str, list[dict]]:
+    """Parses ONE Turkey-wide download into a per-region monthly series.
+
+    Returns {region_id: [{year, month, <field>}, ...]}. This is the multi-region
+    counterpart of the single-region parsers below: same output shape, but every
+    region is read out of a single file instead of one download each.
+    """
+    import xarray as xr
+
+    prefix, netcdf_name, out_field, convert = GRIDDED_VARIABLES[variable]
+    extract_dir = _extract(zip_path)
+    nc_path = next(extract_dir.glob(f"{prefix}_*.nc"))
+    dataset = xr.open_dataset(nc_path)
+    data = dataset[netcdf_name]
+
+    series: dict[str, list[dict]] = {}
+    for region in regions:
+        monthly = _region_mean(data, region, half_width)
+        series[region.id] = [
+            {
+                "year": int(t.dt.year),
+                "month": int(t.dt.month),
+                out_field: round(float(convert(float(v))), 3),
+            }
+            for t, v in zip(monthly["time"], monthly.values)
+        ]
+    return series
+
+
 def _extract(zip_path: Path) -> Path:
     extract_dir = zip_path.parent / f"{zip_path.stem}-extracted"
     extract_dir.mkdir(exist_ok=True)

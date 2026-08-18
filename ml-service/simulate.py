@@ -300,9 +300,9 @@ def main() -> None:
             "Delta-change scenarios shift the climate mean only. The change in VARIABILITY is not "
             "represented because it is not estimable from a single model run with ten-year "
             "windows (experiments/variance_change.py). Its size is bounded instead: VaR99 moves "
-            "about +5% for every 10% of assumed extra interannual variability "
+            "about +4% for every 10% of assumed extra interannual variability "
             "(experiments/variance_sensitivity.py).",
-            "Emissions pathways barely diverge before ~2040, and this is a SINGLE model run, so the 2030 ordering between SSP2-4.5 and SSP5-8.5 is dominated by the model's internal variability rather than by emissions — SSP2-4.5 shows the larger 2030 loss here. Only the 2050 gap (SSP5-8.5 clearly worse) reflects the scenarios themselves. Separating them properly at 2030 needs a multi-model ensemble.",
+            "Emissions pathways barely diverge before ~2040, and the 4-model ensemble now measures that rather than asserting it: at 2030 SSP5-8.5 exceeds SSP2-4.5 in all six regions (correct ordering, unlike the earlier single model), but by ~0.05 C against an across-model spread of ~0.6 C, so the two pathways are NOT separable at 2030. The 2050 gap is comparable to the spread and is the one that reflects the scenarios themselves.",
         ],
     }
     path = ARTIFACTS_DIR / "monte-carlo.json"

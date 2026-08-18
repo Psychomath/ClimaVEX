@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-18T15:34:35.576464+00:00",
+  "generatedAt": "2026-08-18T16:13:48.724652+00:00",
   "purpose": "Bounds the effect of the unmeasurable change in climate variability on the tail.",
   "exposureSource": "finance-report.json",
   "factorsSwept": [
@@ -8,7 +8,7 @@
     1.2,
     1.3
   ],
-  "var99ElasticityToVariance": 0.5173194298762408,
+  "var99ElasticityToVariance": 0.39544348572387,
   "results": [
     {
       "scenario": "baseline",
@@ -41,114 +41,114 @@
     {
       "scenario": "ssp2_4_5|2030",
       "varianceInflation": 1.0,
-      "meanLossTry": 2904437.159229457,
-      "var99Try": 6400521.038937456,
+      "meanLossTry": 3182561.4025792237,
+      "var99Try": 6472764.053319438,
       "var99ChangeVsNoInflation": 0.0
     },
     {
       "scenario": "ssp2_4_5|2030",
       "varianceInflation": 1.1,
-      "meanLossTry": 3079574.7372438,
-      "var99Try": 6718168.1517488705,
-      "var99ChangeVsNoInflation": 0.049628321019338006
+      "meanLossTry": 3375128.9175424306,
+      "var99Try": 6791131.846070706,
+      "var99ChangeVsNoInflation": 0.04918575590407914
     },
     {
       "scenario": "ssp2_4_5|2030",
       "varianceInflation": 1.2,
-      "meanLossTry": 3234359.137737101,
-      "var99Try": 6905133.643280535,
-      "var99ChangeVsNoInflation": 0.07883930093710756
+      "meanLossTry": 3560756.2051237132,
+      "var99Try": 7087320.119859992,
+      "var99ChangeVsNoInflation": 0.09494492020381773
     },
     {
       "scenario": "ssp2_4_5|2030",
       "varianceInflation": 1.3,
-      "meanLossTry": 3396276.2361146156,
-      "var99Try": 7180453.9878900815,
-      "var99ChangeVsNoInflation": 0.12185460280622729
+      "meanLossTry": 3740338.4267210467,
+      "var99Try": 7338286.091492639,
+      "var99ChangeVsNoInflation": 0.13371753257857955
     },
     {
       "scenario": "ssp2_4_5|2050",
       "varianceInflation": 1.0,
-      "meanLossTry": 3504338.3496383806,
-      "var99Try": 6711867.854693329,
+      "meanLossTry": 5372985.431643954,
+      "var99Try": 9332732.956522025,
       "var99ChangeVsNoInflation": 0.0
     },
     {
       "scenario": "ssp2_4_5|2050",
       "varianceInflation": 1.1,
-      "meanLossTry": 3681735.504203739,
-      "var99Try": 7040740.254520662,
-      "var99ChangeVsNoInflation": 0.04899864046002733
+      "meanLossTry": 5449239.517683565,
+      "var99Try": 9510468.020771462,
+      "var99ChangeVsNoInflation": 0.019044267641369794
     },
     {
       "scenario": "ssp2_4_5|2050",
       "varianceInflation": 1.2,
-      "meanLossTry": 3843040.779142231,
-      "var99Try": 7293376.783471762,
-      "var99ChangeVsNoInflation": 0.0866389120536406
+      "meanLossTry": 5530352.312306535,
+      "var99Try": 9618207.209525764,
+      "var99ChangeVsNoInflation": 0.030588494745715344
     },
     {
       "scenario": "ssp2_4_5|2050",
       "varianceInflation": 1.3,
-      "meanLossTry": 4000929.9483377417,
-      "var99Try": 7593711.707021585,
-      "var99ChangeVsNoInflation": 0.13138575898981975
+      "meanLossTry": 5604370.2732108915,
+      "var99Try": 9713292.443965793,
+      "var99ChangeVsNoInflation": 0.040776853812989344
     },
     {
       "scenario": "ssp5_8_5|2030",
       "varianceInflation": 1.0,
-      "meanLossTry": 2491346.6403280827,
-      "var99Try": 5473649.90686956,
+      "meanLossTry": 3268735.5969637698,
+      "var99Try": 6633201.068581597,
       "var99ChangeVsNoInflation": 0.0
     },
     {
       "scenario": "ssp5_8_5|2030",
       "varianceInflation": 1.1,
-      "meanLossTry": 2694453.904902041,
-      "var99Try": 5792118.15101056,
-      "var99ChangeVsNoInflation": 0.05818206307665297
+      "meanLossTry": 3469960.058470364,
+      "var99Try": 6876880.629730707,
+      "var99ChangeVsNoInflation": 0.03673634473456677
     },
     {
       "scenario": "ssp5_8_5|2030",
       "varianceInflation": 1.2,
-      "meanLossTry": 2892220.828243509,
-      "var99Try": 6084691.09041761,
-      "var99ChangeVsNoInflation": 0.11163322352443084
+      "meanLossTry": 3662700.22268458,
+      "var99Try": 7199112.881064071,
+      "var99ChangeVsNoInflation": 0.0853150396967366
     },
     {
       "scenario": "ssp5_8_5|2030",
       "varianceInflation": 1.3,
-      "meanLossTry": 3089949.214652426,
-      "var99Try": 6419311.951139675,
-      "var99ChangeVsNoInflation": 0.17276626389336447
+      "meanLossTry": 3844489.9995822962,
+      "var99Try": 7498870.6703556385,
+      "var99ChangeVsNoInflation": 0.13050555724510104
     },
     {
       "scenario": "ssp5_8_5|2050",
       "varianceInflation": 1.0,
-      "meanLossTry": 4782222.78323285,
-      "var99Try": 8733542.607484,
+      "meanLossTry": 7578333.0608905135,
+      "var99Try": 12527331.957955578,
       "var99ChangeVsNoInflation": 0.0
     },
     {
       "scenario": "ssp5_8_5|2050",
       "varianceInflation": 1.1,
-      "meanLossTry": 4849134.2958890535,
-      "var99Try": 8937579.0792196,
-      "var99ChangeVsNoInflation": 0.02336239495308079
+      "meanLossTry": 7545579.342449485,
+      "var99Try": 12490804.367456827,
+      "var99ChangeVsNoInflation": -0.002915831608944819
     },
     {
       "scenario": "ssp5_8_5|2050",
       "varianceInflation": 1.2,
-      "meanLossTry": 4917216.645337861,
-      "var99Try": 9011218.456511805,
-      "var99ChangeVsNoInflation": 0.031794182671056825
+      "meanLossTry": 7524076.823437793,
+      "var99Try": 12496991.591770852,
+      "var99ChangeVsNoInflation": -0.0024219335997924807
     },
     {
       "scenario": "ssp5_8_5|2050",
       "varianceInflation": 1.3,
-      "meanLossTry": 4993498.611024486,
-      "var99Try": 9072162.662772996,
-      "var99ChangeVsNoInflation": 0.03877235968355208
+      "meanLossTry": 7522041.694800442,
+      "var99Try": 12482466.430653874,
+      "var99ChangeVsNoInflation": -0.0035814112256530306
     }
   ],
   "caveats": [

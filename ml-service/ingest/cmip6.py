@@ -29,10 +29,68 @@ SSP_SCENARIOS = {
     "ssp5_8_5": "High-emissions stress case (SSP5-8.5)",
 }
 
-# A single well-established, commonly-used CMIP6 model — the dataset spans an
-# entire multi-model ensemble; picking one keeps requests small and results
-# comparable across scenarios instead of averaging incompatible grids.
+# Kept as the reference model, and as the default for any single-model path.
 MODEL = "mpi_esm1_2_lr"
+
+# THE ENSEMBLE, and why these five.
+#
+# One model cannot express structural uncertainty -- the part of the answer that
+# depends on how a modelling centre chose to represent clouds, convection and
+# land surface. With a single run there is no way to tell a robust signal from
+# one model's quirk, and Phase 5 hit exactly that wall: emissions pathways barely
+# diverge before ~2040, so the 2030 ordering between SSP2-4.5 and SSP5-8.5 came
+# out dominated by internal variability, with SSP2-4.5 showing the LARGER 2030
+# loss. That is not a result, it is noise wearing a result's clothes.
+#
+# Models are chosen to span two things rather than to be "the best five":
+#
+#   EQUILIBRIUM CLIMATE SENSITIVITY, ~2.5 K to ~5.3 K here. ECS is the single
+#   number that most controls how much warming a scenario delivers, and the
+#   CMIP6 range is famously wide. An ensemble clustered at one end would report
+#   a falsely tight spread.
+#
+#   INDEPENDENT LINEAGE, five different centres. Models sharing a code ancestor
+#   share their errors, so a "multi-model" mean over close relatives
+#   double-counts one point of view. This is the model-genealogy problem, and it
+#   is why the list is not simply the five most convenient models on CDS.
+#
+# The ensemble mean is what the scenarios use; the spread is reported alongside
+# it, because a projection without its disagreement is a projection that cannot
+# be argued with.
+ENSEMBLE_MODELS = {
+    "mpi_esm1_2_lr": {"centre": "MPI-M, Germany", "ecs_k": 3.0},
+    "miroc6": {"centre": "MIROC, Japan", "ecs_k": 2.6},
+    "ipsl_cm6a_lr": {"centre": "IPSL, France", "ecs_k": 4.6},
+    "ukesm1_0_ll": {"centre": "MOHC, UK", "ecs_k": 5.3},
+}
+
+# Tried and excluded, recorded so nobody spends the quota re-discovering it.
+#
+# noresm2_lm (NCC, Norway, ECS ~2.5): both SSP experiments download fine, but
+# BOTH historical requests fail server-side with RoocsValueError behind an HTTP
+# 400 -- reproducible on retry, and not a malformed request, since the identical
+# request shape succeeds for the four models above. Without a historical
+# baseline there is nothing to bias-correct against, so the model cannot enter a
+# delta-change ensemble at all. build_projections.py drops any model that does
+# not deliver a complete set, which caught this automatically; it is listed here
+# so the four wasted requests are not repeated on every rebuild.
+#
+# The cost is real and worth stating: noresm2_lm was the low-sensitivity anchor
+# at ECS 2.5. Losing it leaves miroc6 (2.6) holding the bottom of the range
+# alone, so the ensemble's low end rests on one model.
+UNAVAILABLE_MODELS = {
+    "noresm2_lm": "historical experiment fails at CDS with RoocsValueError (checked 2026-08-18)",
+}
+
+# One bounding box covering all of Turkey, requested once per
+# model/experiment/variable and subset to each region locally.
+#
+# The previous code requested a separate box PER REGION, which meant 6x more
+# requests for identical underlying grid cells -- 36 per model where 6 will do,
+# and 144 rather than 24 to add four models. `area` is only a crop; nothing is
+# gained by asking for the same cells six times. This is the difference between
+# an ensemble that is practical to rebuild and one that is not.
+TURKEY_AREA = [43.0, 25.0, 35.0, 45.0]  # N, W, S, E
 
 # Requested one at a time, not combined in a single `variable` list — CDS
 # silently drops one of the two when both are requested together for this
