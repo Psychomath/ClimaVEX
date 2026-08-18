@@ -55,17 +55,27 @@ PROJECTIONS_PATH = ARTIFACTS_DIR / "projections" / "cmip6_deltas.json"
 # soil-moisture anomalies track precipitation anomalies far more strongly than
 # temperature, which is what a soil-water balance would predict.
 #
-# Refit 2026-08-18 after the history rebuild (NDVI cloud/water masking +
-# per-region soil normalization infrastructure); moved from
-# {0.623, -0.124, R^2 0.498} to this, a small shift consistent with a changed
-# panel, not a changed relationship -- run experiments/fit_soil_response.py
-# again after any future panel rebuild rather than assume these still apply.
+# Refit 2026-08-19 with real per-region soil normalization live for 13/18 regions
+# (ingest/soil_properties.py): {0.478, -0.073, R^2 0.271}. R^2 dropped a lot from
+# the previous refit's 0.480 -- expected, not a regression. With one flat
+# wilting-point/field-capacity constant shared by every region, every region's
+# soil moisture responded to a given rain/temp anomaly identically BY
+# CONSTRUCTION. With real per-region texture, soil-moisture sensitivity to
+# rain/temp genuinely differs by region (a sandy soil's narrower field-
+# capacity/wilting-point band means the same rain event produces a sharper
+# z_soil swing than in clay), so one pooled (b_rain, b_temp) across all 18
+# regions now explains less of a genuinely more heterogeneous relationship.
+# A per-region fit would recover more of it; not done here since SOIL_RESPONSE
+# is used as a single global constant throughout this module and splitting it
+# by region is a larger change than a refit. Re-run
+# experiments/fit_soil_response.py after any future panel or soil-profile
+# rebuild rather than assume these still apply.
 #
 # This is a first-order empirical transfer, NOT a land-surface model. It carries
 # no soil type, no rooting depth, no irrigation, and no memory of last month's
 # moisture. It is used only to move soil moisture in response to a projected
 # climate shift; observed soil moisture is never touched by it.
-SOIL_RESPONSE = {"z_rain": 0.587, "z_temp": -0.135, "r_squared": 0.480}
+SOIL_RESPONSE = {"z_rain": 0.478, "z_temp": -0.073, "r_squared": 0.271}
 
 
 def load_deltas() -> dict:
