@@ -44,10 +44,13 @@ changed what the model *does*, on the basis of measurements rather than preferen
 artifacts are STALE until they are regenerated — the `/financial` page and every Monte
 Carlo figure are currently computed on the pre-fix basis. See Phase 6.
 
-Two things gate real Phase 6 progress and neither is solvable by writing code:
-no observed loss data exists (so nothing financial is validated against outcomes), and
-`.env` is missing, so without `CDS_API_KEY` no new CMIP6 model can be downloaded and the
-multi-model ensemble cannot be built.
+One thing gates real Phase 6 progress and it is not solvable by writing code: no observed
+loss data exists, so nothing financial is validated against outcomes.
+
+The multi-model CMIP6 ensemble is NOT blocked — `.env` is present at the repo root with all
+five credentials set, `CDS_API_KEY` included. (Commit bcfcaa8's message claims `.env` is
+missing; that claim is wrong. It came from checking for the file inside `ml-service/`, but
+`load_dotenv` reads `ml-service/../.env`, i.e. the repo root.)
 
 **Environment/setup facts a fresh session needs, not just code inspection**:
 - Local Postgres runs via `docker compose up -d db` — the app will fail to connect without it.
@@ -597,7 +600,8 @@ deployment-target decision and the pilot scope are not engineering tasks.
 - [x] Change in climate variability: measured, found unmeasurable, bounded instead
 - [x] Real bug found and fixed in the Phase 5 scenario path (see below)
 - [ ] Backtest against **loss** data — BLOCKED, no loss history exists (see Phase 5)
-- [ ] Multi-model CMIP6 ensemble — BLOCKED, `.env` is missing so there is no `CDS_API_KEY`
+- [ ] Multi-model CMIP6 ensemble — NOT blocked, `CDS_API_KEY` is present; this is the
+      largest outstanding modelling defect and the next real piece of ML work
 - [ ] User testing with sample bank/insurer workflows — not an AI-engineering task
 
 ### The scenario bug: a zero-delta projection was not a no-op
