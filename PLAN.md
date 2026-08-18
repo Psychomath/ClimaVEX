@@ -138,9 +138,10 @@ customers: agri-lending banks, TARSİM-affiliated insurers, agri-focused public 
       as-is unless told to pin to 15. App Router, `src/` dir, pnpm, ESLint, ready at repo root.
 - [x] Repo hygiene: `.gitignore` merged (Next.js defaults + keeps `ClimaVex.pptx.pdf`
       ignored), ESLint config present from scaffold. `README.md`/CI still to fill in later.
-- [ ] Set up Prisma + Postgres/PostGIS schema (farms, regions, portfolios, risk scores, alerts)
-      — deferred to Phase 2; Phase 1 UI runs on mock data, no DB needed yet
-- [ ] Set up Neon (or local Postgres via Docker) for dev DB — deferred to Phase 2
+- [x] Set up Prisma + Postgres/PostGIS schema (farms, regions, portfolios, risk scores, alerts)
+      — deferred to Phase 2 at the time (Phase 1 UI ran on mock data); done there, see Phase 2
+- [x] Set up local Postgres via Docker for dev DB — done in Phase 2 (`docker-compose.yml`);
+      Neon deferred to actual deployment, not needed for local dev
 
 ## Phase 1 — MVP UI (matches deck mockups, seeded/mock data) — DONE (2026-08-17)
 - [x] Dashboard shell: nav (Dashboard, Regions, Portfolio, Reports), header, search
@@ -311,12 +312,11 @@ just coded.
     verified pipeline (same scope boundary as CMIP6's raw-data proof). Wiring it in as a
     genuine second vegetation-index source (vs. just replacing Sentinel-2's number) needs
     a small schema addition — ask Sahil before doing that migration.
-- [ ] Soil & land-use data ingestion — source still unspecified by the deck; the obvious
-      free option (ISRIC SoilGrids) was confirmed down (direct connection test timed out,
-      matches their own status page). **Explicitly deferred by Sahil's decision**
-      (2026-08-17) rather than force a workaround. Would also let us replace
-      `parse_era5.py`'s generic wilting-point/field-capacity constants with real
-      soil-type-specific values.
+- [x] Soil & land-use data ingestion — deferred here on 2026-08-17 (SoilGrids unreachable
+      at the time), **done 2026-08-19**: `ingest/soil_properties.py`, real per-region
+      wilting-point/field-capacity for 13/18 regions, replacing `parse_era5.py`'s generic
+      constants. See Phase 4's "Soil moisture" section for the full story, including why
+      the other 5 regions still fall back and what it changed downstream.
 
 ### Dataset source research (2026-08-17)
 The deck itself has no dataset download links — checked every embedded PDF hyperlink
@@ -849,7 +849,12 @@ so the sweep can run with the database down; it is also wired into `simulate.py`
 ## Phase 7 — Pilot & packaging
 
 ## Phase 7 — Pilot & packaging
-- [ ] Dockerize full stack (frontend + API + DB + pipeline)
+- [x] Dockerize the AI-engineering slice — DB (`db`), pipeline (`airflow`), and the
+      FastAPI serving layer (`ml-api`, added 2026-08-19: `ml-service/Dockerfile`,
+      verified end-to-end — build, run, /health + /index + /forecast all correct).
+      1.33GB, kept separate from the 3.7GB Airflow image since serving needs none of
+      training's deps (torch, shap, cdsapi, xarray).
+- [ ] Dockerize the frontend (Next.js) — not this role's job, see scope note above
 - [ ] Deployment target decision (Vercel + Neon? self-hosted?)
 - [ ] Pilot scope with a partner bank (per deck: "tarım bankasıyla saha pilotu")
 
