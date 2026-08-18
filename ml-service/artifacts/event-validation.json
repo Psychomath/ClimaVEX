@@ -1,23 +1,23 @@
 {
-  "generatedAt": "2026-08-18T15:36:00.524049+00:00",
+  "generatedAt": "2026-08-18T18:33:30.014871+00:00",
   "hitPercentileThreshold": 85.0,
   "chanceLevel": 0.15,
-  "overallHitRate": 0.4864864864864865,
-  "totalHits": 18,
+  "overallHitRate": 0.43243243243243246,
+  "totalHits": 16,
   "totalChecked": 37,
   "skill": {
-    "observedHitRate": 0.4864864864864865,
+    "observedHitRate": 0.43243243243243246,
     "checks": 37,
     "permutations": 10000,
     "unconditional": {
-      "nullMeanHitRate": 0.14554864864864867,
+      "nullMeanHitRate": 0.1468081081081081,
       "nullP95HitRate": 0.24324324324324326,
       "pValue": 9.999000099990002e-05,
       "significant": true
     },
     "seasonMatched": {
-      "nullMeanHitRate": 0.15954864864864865,
-      "nullP95HitRate": 0.2702702702702703,
+      "nullMeanHitRate": 0.15513783783783786,
+      "nullP95HitRate": 0.24324324324324326,
       "pValue": 9.999000099990002e-05,
       "significant": true
     }
@@ -34,16 +34,16 @@
       "hazard": "drought_index",
       "description": "Turkey's driest year in decades. The Konya closed basin was worst affected; reservoir levels and groundwater fell sharply and Lake Tuz retreated severely.",
       "approximateLocation": false,
-      "hits": 6,
+      "hits": 4,
       "checked": 15,
-      "hitRate": 0.4,
+      "hitRate": 0.26666666666666666,
       "detail": [
         {
           "region": "konya-wheat-district",
           "year": 2020,
           "month": 10,
-          "value": 41.9,
-          "percentile": 74.8,
+          "value": 45.9,
+          "percentile": 72.0,
           "hit": false,
           "status": "miss"
         },
@@ -51,8 +51,8 @@
           "region": "konya-wheat-district",
           "year": 2020,
           "month": 11,
-          "value": 15.9,
-          "percentile": 52.4,
+          "value": 17.2,
+          "percentile": 55.0,
           "hit": false,
           "status": "miss"
         },
@@ -60,8 +60,8 @@
           "region": "konya-wheat-district",
           "year": 2020,
           "month": 12,
-          "value": 63.4,
-          "percentile": 87.4,
+          "value": 71.3,
+          "percentile": 90.0,
           "hit": true,
           "status": "hit"
         },
@@ -69,8 +69,8 @@
           "region": "konya-wheat-district",
           "year": 2021,
           "month": 1,
-          "value": 32.4,
-          "percentile": 65.0,
+          "value": 33.6,
+          "percentile": 62.0,
           "hit": false,
           "status": "miss"
         },
@@ -78,8 +78,8 @@
           "region": "konya-wheat-district",
           "year": 2021,
           "month": 2,
-          "value": 71.4,
-          "percentile": 90.3,
+          "value": 76.9,
+          "percentile": 92.0,
           "hit": true,
           "status": "hit"
         },
@@ -87,10 +87,10 @@
           "region": "karaman-mustafa-demir-wheat",
           "year": 2020,
           "month": 10,
-          "value": 59.7,
-          "percentile": 86.4,
-          "hit": true,
-          "status": "hit"
+          "value": 56.4,
+          "percentile": 84.8,
+          "hit": false,
+          "status": "miss"
         },
         {
           "region": "karaman-mustafa-demir-wheat",
@@ -105,8 +105,8 @@
           "region": "karaman-mustafa-demir-wheat",
           "year": 2020,
           "month": 12,
-          "value": 55.2,
-          "percentile": 83.5,
+          "value": 52.1,
+          "percentile": 79.8,
           "hit": false,
           "status": "miss"
         },
@@ -114,8 +114,8 @@
           "region": "karaman-mustafa-demir-wheat",
           "year": 2021,
           "month": 1,
-          "value": 34.1,
-          "percentile": 66.0,
+          "value": 11.3,
+          "percentile": 50.5,
           "hit": false,
           "status": "miss"
         },
@@ -124,7 +124,7 @@
           "year": 2021,
           "month": 2,
           "value": 36.4,
-          "percentile": 68.0,
+          "percentile": 68.7,
           "hit": false,
           "status": "miss"
         },
@@ -132,17 +132,17 @@
           "region": "central-anatolia-mixed-portfolio",
           "year": 2020,
           "month": 10,
-          "value": 67.8,
-          "percentile": 87.3,
-          "hit": true,
-          "status": "hit"
+          "value": 67.6,
+          "percentile": 84.3,
+          "hit": false,
+          "status": "miss"
         },
         {
           "region": "central-anatolia-mixed-portfolio",
           "year": 2020,
           "month": 11,
-          "value": 14.3,
-          "percentile": 53.9,
+          "value": 17.3,
+          "percentile": 57.8,
           "hit": false,
           "status": "miss"
         },
@@ -150,7 +150,7 @@
           "region": "central-anatolia-mixed-portfolio",
           "year": 2020,
           "month": 12,
-          "value": 79.9,
+          "value": 82.7,
           "percentile": 96.1,
           "hit": true,
           "status": "hit"
@@ -159,8 +159,8 @@
           "region": "central-anatolia-mixed-portfolio",
           "year": 2021,
           "month": 1,
-          "value": 59.6,
-          "percentile": 80.4,
+          "value": 66.7,
+          "percentile": 83.3,
           "hit": false,
           "status": "miss"
         },
@@ -168,8 +168,8 @@
           "region": "central-anatolia-mixed-portfolio",
           "year": 2021,
           "month": 2,
-          "value": 71.0,
-          "percentile": 91.2,
+          "value": 74.9,
+          "percentile": 92.2,
           "hit": true,
           "status": "hit"
         }
@@ -198,7 +198,7 @@
           "year": 2021,
           "month": 8,
           "value": 92.4,
-          "percentile": 96.1,
+          "percentile": 98.0,
           "hit": true,
           "status": "hit"
         },
@@ -207,7 +207,7 @@
           "year": 2021,
           "month": 7,
           "value": 46.9,
-          "percentile": 69.3,
+          "percentile": 69.7,
           "hit": false,
           "status": "miss"
         },
@@ -216,7 +216,7 @@
           "year": 2021,
           "month": 8,
           "value": 62.8,
-          "percentile": 76.2,
+          "percentile": 75.8,
           "hit": false,
           "status": "miss"
         },
@@ -225,7 +225,7 @@
           "year": 2021,
           "month": 7,
           "value": 58.2,
-          "percentile": 72.3,
+          "percentile": 72.0,
           "hit": false,
           "status": "miss"
         },
@@ -234,7 +234,7 @@
           "year": 2021,
           "month": 8,
           "value": 80.5,
-          "percentile": 89.1,
+          "percentile": 89.0,
           "hit": true,
           "status": "hit"
         }
@@ -254,7 +254,7 @@
           "year": 2021,
           "month": 8,
           "value": 95.4,
-          "percentile": 95.7,
+          "percentile": 95.6,
           "hit": true,
           "status": "hit"
         },
@@ -292,7 +292,7 @@
           "year": 2023,
           "month": 3,
           "value": 59.3,
-          "percentile": 88.3,
+          "percentile": 88.2,
           "hit": true,
           "status": "hit"
         }
@@ -321,7 +321,7 @@
           "year": 2023,
           "month": 8,
           "value": 69.7,
-          "percentile": 82.5,
+          "percentile": 82.0,
           "hit": false,
           "status": "miss"
         },
@@ -330,7 +330,7 @@
           "year": 2023,
           "month": 8,
           "value": 88.4,
-          "percentile": 94.2,
+          "percentile": 94.1,
           "hit": true,
           "status": "hit"
         }
@@ -359,7 +359,7 @@
           "year": 2024,
           "month": 7,
           "value": 70.4,
-          "percentile": 80.6,
+          "percentile": 80.4,
           "hit": false,
           "status": "miss"
         },
@@ -368,7 +368,7 @@
           "year": 2024,
           "month": 8,
           "value": 73.7,
-          "percentile": 83.5,
+          "percentile": 83.3,
           "hit": false,
           "status": "miss"
         },
@@ -386,7 +386,7 @@
           "year": 2024,
           "month": 7,
           "value": 43.0,
-          "percentile": 70.9,
+          "percentile": 71.0,
           "hit": false,
           "status": "miss"
         },
@@ -404,7 +404,7 @@
           "year": 2024,
           "month": 6,
           "value": 97.2,
-          "percentile": 98.1,
+          "percentile": 98.0,
           "hit": true,
           "status": "hit"
         },
@@ -413,7 +413,7 @@
           "year": 2024,
           "month": 7,
           "value": 83.6,
-          "percentile": 91.3,
+          "percentile": 91.0,
           "hit": true,
           "status": "hit"
         },
@@ -422,7 +422,7 @@
           "year": 2024,
           "month": 8,
           "value": 63.7,
-          "percentile": 78.6,
+          "percentile": 78.0,
           "hit": false,
           "status": "miss"
         }
