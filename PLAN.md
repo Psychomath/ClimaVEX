@@ -18,8 +18,8 @@ that before doing new work, don't just skim this summary.
 | 1 — MVP UI | ✅ Done |
 | 2 — Backend & data model | ✅ Done |
 | 3 — Data ingestion (Sentinel-2, ERA5, MODIS, CMIP6, Airflow) | ✅ Done |
-| 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG. NDVI cloud/water masking fixed and measured 2026-08-18; real per-region soil normalization built but running on its safe fallback pending an external outage — see Phase 4's Known Limits. |
-| 5 — Financial integration | ✅ Done — CMIP6 4-model ensemble wired, PD/premium/subsidy anchored to published statistics, correlated Monte Carlo, all surfaced in the app, artifacts current as of the NDVI-fix rebuild |
+| 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG. NDVI cloud/water masking fixed and measured 2026-08-18. Real per-region soil normalization live for 13/18 regions as of 2026-08-19 (see Phase 4's Known Limits) — event backtest now 18/37 (49%), up from 16/37 pre-fix. |
+| 5 — Financial integration | ✅ Done — CMIP6 4-model ensemble wired, PD/premium/subsidy anchored to published statistics, correlated Monte Carlo, all surfaced in the app, artifacts current as of the soil-fix rebuild |
 | 6 — Test & validate | 🟨 As far as it goes without real loss data — event backtest carries a permutation skill test (p=0.0001), scenario-path bug found and fixed, 4-model ensemble fixed the 2030 ordering, variance-change measured/bounded. Loss backtest genuinely BLOCKED (no data exists, not an engineering gap) |
 | 7 — Pilot & packaging | 🟨 AI-engineering slice done — `ml-service` + Airflow DAG dockerized, real bugs fixed (see below) and verified with a clean `--no-cache` build + import smoke test. Deployment-target decision and pilot scope are not this role's job — see scope note in Phase 6 |
 
@@ -506,8 +506,8 @@ LSTM +0.416, event backtest 16/37 (43%, was 18/37 49%) still significant at p=0.
 against both nulls — no meaningful regression, and the underlying signal is now measurably
 cleaner. `ingest/sentinel2.py` has the full mechanism and citation.
 
-### Soil moisture: real per-region normalization built, blocked by an external outage
-`ingest/soil_properties.py` (2026-08-18) replaces the flat `WILTING_POINT_M3M3=0.10` /
+### Soil moisture: real per-region normalization — live for 13 of 18 regions
+`ingest/soil_properties.py` (2026-08-18/19) replaces the flat `WILTING_POINT_M3M3=0.10` /
 `FIELD_CAPACITY_M3M3=0.40` used for every region regardless of soil type with real,
 per-region values: SoilGrids v2.0 (ISRIC, public REST API, no auth) texture (sand/clay/
 organic carbon, depth-weighted to ERA5 swvl1's 0-7cm layer) run through Saxton & Rawls
@@ -518,22 +518,47 @@ hold very different amounts of water actually available to a plant's roots.
 `structural_exposure` carries 40% of the risk-score weight, so ranking every region on
 one flat scale was a real error, not noise.
 
-**Currently inert, not broken.** ISRIC's SoilGrids API returned `503 Service Temporarily
-Unavailable` (nginx) for every one of 18 regions across a full serial run with retries —
-a confirmed, sustained outage, not a bug in this code (an earlier single-region probe
-during the same session got clean `200`s with real texture data, which is what the code
-was built and validated against). Every region fell back to the flat constant, loudly
-(`source: "fallback-flat-constant"` in `artifacts/soil_profiles.json`, plus a WARNING
-line), which reproduces the OLD behaviour exactly — confirmed by diff:
-`artifacts/history/era5_monthly.json` is byte-identical to before this session's rebuild.
-**Zero regression, zero improvement yet, entirely due to an external service being down.**
-To pick this up once ISRIC recovers: `python -m ingest.soil_properties`, check
-`artifacts/soil_profiles.json` for `"source": "soilgrids-saxton-rawls"` entries, then
-re-run the Phase 4 runbook from `build_history.py` onward (soil normalization changes
-`structural_exposure`, which the label depends on, so retraining is required, not
-optional). `experiments/fit_soil_response.py` should also be re-run afterward — soil
-normalization changing `structural_exposure`'s cross-region ranking can, in principle,
-shift the fitted `SOIL_RESPONSE` coefficients scenarios.py uses.
+**First attempt (2026-08-18) landed on a genuine ISRIC outage**: `503 Service Temporarily
+Unavailable` for all 18 regions, confirmed sustained across a full retried run. Fell back
+safely everywhere, reproducing the old behaviour exactly (confirmed by diff — the ERA5
+history file was byte-identical). Zero regression, zero improvement that session.
+
+**Second attempt (2026-08-19) found the outage had left a scar.** Re-running after the
+outage cleared still returned "incomplete" for every region — diagnosed live rather than
+assumed: the API was answering `200` again, but the EXACT coordinates hit during the
+previous day's `503` storm were still returning every value as `null`, while a point moved
+as little as 1km away returned real data immediately and on repeat. A poisoned cache entry
+keyed to the precise coordinate, not a real data gap — confirmed on 16 of 18 stored region
+coordinates. Fixed with a bounded nearby-offset retry (cardinal directions, then
+diagonals, up to ~2km) in `fetch_texture`, which is a defensible move at SoilGrids'
+250m resolution — soil texture doesn't meaningfully change over that distance.
+
+**Result: 13 of 18 regions now have real per-region wilting point / field capacity.**
+Antalya, İzmir, Konya, Rize and Adana — all coastal or dense urban coordinates — stayed
+null out to ~5.5km in every direction tested, which reads as genuinely sparse coverage
+there rather than the cache artifact, and correctly fall back to the flat constant
+(loudly: `"source": "fallback-flat-constant"` per region in `artifacts/soil_profiles.json`).
+
+**Downstream effect, measured, not assumed — full runbook re-run:**
+- XGBoost R² vs persistence **+0.437** (was +0.390 pre-fix) — real improvement.
+- LSTM +0.438; the XGBoost/LSTM gap nearly closed (+0.001, was +0.026) — sequence
+  structure now adds almost nothing on top of the flattened features, worth a look
+  later but not chased down under this session's time constraint.
+- Event backtest **18/37 (49%)**, up from 16/37 (43%) pre-fix, still p=0.0001 against
+  both nulls.
+- `SOIL_RESPONSE` refit: `{0.478, -0.073}`, R² **dropped** from 0.480 to 0.271 — expected,
+  not a regression. Under the old flat constant every region's soil moisture responded to
+  a given rain/temp anomaly identically BY CONSTRUCTION; with real per-region texture,
+  sensitivity genuinely differs by region (a sandy soil's narrower field-capacity/wilting-
+  point band produces a sharper swing per rain event than clay), so one pooled coefficient
+  across all 18 regions now explains less of a genuinely more heterogeneous relationship.
+  A per-region fit would recover more of it — not done here since `SOIL_RESPONSE` is used
+  as a single global constant throughout `scenarios.py`.
+
+If the remaining 5 regions' coverage gap turns out to also be a transient cache artifact
+rather than real sparse coverage, re-running `python -m ingest.soil_properties` later may
+recover them too — the offset search is bounded to ~2km and wasn't widened further given
+time constraints, not because a wider search was ruled out.
 
 ## Phase 5 — Financial integration — DONE (2026-08-18)
 
@@ -760,25 +785,29 @@ against the new panel via `simulate.py` and hold, so this portfolio-mean figure 
 unlikely to have moved meaningfully, but it is not independently confirmed the way the
 other headline numbers on this page are.
 
-### Artifacts current as of 2026-08-18 (post-ensemble, post-NDVI-fix history rebuild)
-Re-run twice more this session: once when Docker/Postgres came back up (ensemble), and
-again after the NDVI cloud/water-masking fix rebuilt the history and panel. Portfolio
-credit numbers barely moved either time (PD 2.40% weighted, ECL TRY 1.59m, premium
-~8.06% of sum insured — anchored to measured loss frequency, not the scenario deltas).
-Current VaR99:
+### Artifacts current as of 2026-08-19 (post-ensemble, post-NDVI-fix, post-soil-fix)
+Re-run three times this session: when Docker/Postgres came back up (ensemble), after the
+NDVI cloud/water-masking fix rebuilt the history and panel, and after real per-region soil
+normalization went live for 13/18 regions. Portfolio credit numbers moved a bit more this
+time — premium rate **6.14%** of sum insured, down from ~8%, and Şanlıurfa's PD rose to
+3.69% while Konya's fell to 1.66% (structural_exposure re-ranked with real soil texture
+instead of one shared constant; PD weighted mean still reproduces the 2.40% anchor exactly,
+by construction). Current VaR99:
 
 | Scenario | VaR99 (TRY) | vs baseline |
 |---|---|---|
-| baseline | 3,626,331 | — |
-| SSP2-4.5 2030 | 6,415,537 | +76.9% |
-| SSP2-4.5 2050 | 9,485,460 | +161.6% |
-| SSP5-8.5 2030 | 6,592,713 | +81.8% |
-| SSP5-8.5 2050 | 12,661,124 | +249.1% |
+| baseline | 3,537,188 | — |
+| SSP2-4.5 2030 | 6,138,423 | +73.5% |
+| SSP2-4.5 2050 | 9,168,827 | +159.2% |
+| SSP5-8.5 2030 | 6,342,781 | +79.3% |
+| SSP5-8.5 2050 | 12,825,098 | +262.6% |
 
-(Two earlier, now-stale versions were reported in this same session: +55%/+64%/+34%/
-+113% pre-bugfix, then +79.6%/+158.9%/+84.0%/+247.6% post-ensemble-but-pre-NDVI-fix.
-The numbers above are current. The story hasn't changed across all three: correlation
-matters, 2030 is not separable between pathways, 2050 clearly is.)
+(Three earlier, now-stale versions were reported across this session, each superseded by
+a real fix landing: pre-bugfix, post-ensemble, post-NDVI-fix. The story hasn't moved
+across any of them: correlation matters, 2030 is not separable between pathways, 2050
+clearly is, and the tail keeps getting worse as more real signal replaces placeholder
+constants — which is itself worth noting rather than being reassured by the number
+settling down, since it hasn't yet.)
 
 **Resolved: why `ssp5_8_5|2050` VaR99 is flat under variance inflation, while
 baseline rises a clean +29.9% at x1.30 (re-confirmed on the post-NDVI-fix rebuild:
