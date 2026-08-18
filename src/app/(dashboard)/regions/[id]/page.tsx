@@ -4,10 +4,12 @@ import { ChevronLeft, Droplets, Sprout, Thermometer, Waves } from "lucide-react"
 import { RiskMap } from "@/components/dashboard/RiskMapLoader";
 import { RiskScoreCard } from "@/components/dashboard/RiskScoreCard";
 import { FinancialImpactCard } from "@/components/dashboard/FinancialImpactCard";
-import { ScenarioChart } from "@/components/dashboard/ScenarioChart";
+import { DroughtForecastCard } from "@/components/dashboard/DroughtForecastCard";
+import { ClimateScenarioChart } from "@/components/dashboard/ClimateScenarioChart";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { RiskBadge } from "@/components/ui/RiskBadge";
-import { getRegion, getRegions, getScenarioData } from "@/lib/data";
+import { getRegion, getRegions } from "@/lib/data";
+import { getRegionForecast, getScenarioProjections } from "@/lib/ml";
 import { formatDate, formatHectares } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +20,11 @@ export default async function RegionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [region, regions, scenarioData] = await Promise.all([
+  const [region, regions, projections, forecast] = await Promise.all([
     getRegion(id),
     getRegions(),
-    getScenarioData(),
+    getScenarioProjections(),
+    getRegionForecast(id),
   ]);
   if (!region) notFound();
 
@@ -68,9 +71,11 @@ export default async function RegionDetailPage({
         </div>
       </Card>
 
+      {forecast && <DroughtForecastCard forecast={forecast} />}
+
       <FinancialImpactCard region={region} />
 
-      <ScenarioChart data={scenarioData} />
+      {projections && <ClimateScenarioChart projections={projections} regionId={region.id} />}
 
       <Card>
         <CardHeader title="Interpretation & recommended action" />

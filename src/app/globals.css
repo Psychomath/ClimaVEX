@@ -29,6 +29,7 @@
   --color-series-2: #eb6834; /* orange */
   --color-series-3: #1baf7a; /* aqua */
   --color-series-4: #eda100; /* yellow */
+  --color-series-5: #8a5cd6; /* purple — added for the 5-series climate scenario chart */
 
   /* Status / risk scale (fixed, never themed) */
   --color-risk-1: #006300; /* very low */

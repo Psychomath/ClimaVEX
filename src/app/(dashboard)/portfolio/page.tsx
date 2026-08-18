@@ -2,19 +2,20 @@ import { Banknote, Gauge, MapPinned, ShieldAlert } from "lucide-react";
 import { StatCard } from "@/components/ui/StatCard";
 import { LoanBookHeatmap } from "@/components/dashboard/LoanBookHeatmap";
 import { AlertPanel } from "@/components/dashboard/AlertPanel";
-import { ScenarioChart } from "@/components/dashboard/ScenarioChart";
-import { getAlerts, getLoanCells, getPortfolioSummary, getRegions, getScenarioData } from "@/lib/data";
+import { ClimateScenarioChart } from "@/components/dashboard/ClimateScenarioChart";
+import { getAlerts, getLoanCells, getPortfolioSummary, getRegions } from "@/lib/data";
+import { getScenarioProjections } from "@/lib/ml";
 import { formatTry } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function PortfolioPage() {
-  const [portfolio, loanCells, alerts, regions, scenarioData] = await Promise.all([
+  const [portfolio, loanCells, alerts, regions, projections] = await Promise.all([
     getPortfolioSummary(),
     getLoanCells(),
     getAlerts(),
     getRegions(),
-    getScenarioData(),
+    getScenarioProjections(),
   ]);
 
   return (
@@ -60,7 +61,7 @@ export default async function PortfolioPage() {
         <AlertPanel alerts={alerts} regions={regions} />
       </div>
 
-      <ScenarioChart data={scenarioData} />
+      {projections && <ClimateScenarioChart projections={projections} regionId="portfolio" />}
     </div>
   );
 }

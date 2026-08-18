@@ -1,0 +1,109 @@
+{
+  "generatedAt": "2026-08-18T01:03:05.436556+00:00",
+  "simulations": 50000,
+  "totalExposureTry": 147300000.0,
+  "assumptions": {
+    "baselinePd": 0.024,
+    "lgd": 0.45,
+    "climateBeta": 0.55,
+    "correlationShrinkage": 0.2
+  },
+  "runs": [
+    {
+      "scenario": "baseline",
+      "meanLoss": 1527126.147797493,
+      "var95": 2886728.971578275,
+      "var99": 3604285.3744358514,
+      "expectedShortfall99": 3983037.867021018,
+      "meanPeakRisk": {
+        "antalya-greenhouse-region": 53.559761904761906,
+        "central-anatolia-mixed-portfolio": 47.53801467051467,
+        "izmir-olive-farms": 51.19138167388167,
+        "konya-wheat-district": 48.00588624338624,
+        "karaman-mustafa-demir-wheat": 49.16123015873016,
+        "sanliurfa-cotton-zone": 52.6737037037037
+      }
+    },
+    {
+      "scenario": "ssp2_4_5|2030",
+      "meanLoss": 2485898.3712664195,
+      "var95": 4584741.006705777,
+      "var99": 5597226.48978346,
+      "expectedShortfall99": 6072541.391447593,
+      "meanPeakRisk": {
+        "antalya-greenhouse-region": 61.941653439153434,
+        "central-anatolia-mixed-portfolio": 50.15765873015873,
+        "izmir-olive-farms": 59.28173761423761,
+        "konya-wheat-district": 51.997962962962966,
+        "karaman-mustafa-demir-wheat": 54.166640211640214,
+        "sanliurfa-cotton-zone": 58.62748677248677
+      }
+    },
+    {
+      "scenario": "ssp2_4_5|2050",
+      "meanLoss": 3008802.3984705266,
+      "var95": 4959020.413934693,
+      "var99": 5903981.707040902,
+      "expectedShortfall99": 6367762.135905998,
+      "meanPeakRisk": {
+        "antalya-greenhouse-region": 65.97788359788359,
+        "central-anatolia-mixed-portfolio": 50.561114718614725,
+        "izmir-olive-farms": 61.60055796055796,
+        "konya-wheat-district": 55.4030291005291,
+        "karaman-mustafa-demir-wheat": 57.69604497354497,
+        "sanliurfa-cotton-zone": 61.37234126984127
+      }
+    },
+    {
+      "scenario": "ssp5_8_5|2030",
+      "meanLoss": 2125853.5255934075,
+      "var95": 3943740.415230529,
+      "var99": 4815079.229813944,
+      "expectedShortfall99": 5228128.4824782,
+      "meanPeakRisk": {
+        "antalya-greenhouse-region": 59.182526455026455,
+        "central-anatolia-mixed-portfolio": 49.10722342472343,
+        "izmir-olive-farms": 54.97419432419432,
+        "konya-wheat-district": 50.761428571428574,
+        "karaman-mustafa-demir-wheat": 52.761746031746036,
+        "sanliurfa-cotton-zone": 57.53956349206349
+      }
+    },
+    {
+      "scenario": "ssp5_8_5|2050",
+      "meanLoss": 4114014.955468289,
+      "var95": 6546024.274946013,
+      "var99": 7672497.424957441,
+      "expectedShortfall99": 8207642.097199283,
+      "meanPeakRisk": {
+        "antalya-greenhouse-region": 69.31208994708994,
+        "central-anatolia-mixed-portfolio": 54.965949975949975,
+        "izmir-olive-farms": 61.81365800865802,
+        "konya-wheat-district": 59.265992063492064,
+        "karaman-mustafa-demir-wheat": 62.09276455026455,
+        "sanliurfa-cotton-zone": 66.90559523809524
+      }
+    }
+  ],
+  "independentComparison": {
+    "scenario": "baseline-independent",
+    "meanLoss": 1526105.6586282798,
+    "var95": 2680346.935769045,
+    "var99": 3276167.1156390714,
+    "expectedShortfall99": 3579850.6484216475,
+    "meanPeakRisk": {
+      "antalya-greenhouse-region": 53.559761904761906,
+      "central-anatolia-mixed-portfolio": 47.53801467051467,
+      "izmir-olive-farms": 51.19138167388167,
+      "konya-wheat-district": 48.00588624338624,
+      "karaman-mustafa-demir-wheat": 49.16123015873016,
+      "sanliurfa-cotton-zone": 52.6737037037037
+    }
+  },
+  "caveats": [
+    "Correlation is estimated from 9 annual observations and shrunk toward the identity; VaR99 is an order of magnitude, not a capital requirement.",
+    "No observed default data exists for this portfolio \u2014 the PD level is anchored to a published sector NPL ratio and only its distribution across regions is modelled.",
+    "Delta-change scenarios shift the climate mean only, so increases in variability, and the extra tail risk they would bring, are not represented.",
+    "Emissions pathways barely diverge before ~2040, and this is a SINGLE model run, so the 2030 ordering between SSP2-4.5 and SSP5-8.5 is dominated by the model's internal variability rather than by emissions \u2014 SSP2-4.5 shows the larger 2030 loss here. Only the 2050 gap (SSP5-8.5 clearly worse) reflects the scenarios themselves. Separating them properly at 2030 needs a multi-model ensemble."
+  ]
+}

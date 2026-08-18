@@ -30,28 +30,38 @@ def _extract(zip_path: Path) -> Path:
 
 
 def parse_temperature_monthly(zip_path: Path) -> list[dict]:
-    """Returns [{month: 1-12, temperatureC: float}, ...] — regional mean per month."""
+    """Returns [{year, month: 1-12, temperatureC: float}, ...] — regional mean
+    per month.
+
+    `year` matters as soon as a request spans more than one year: a multi-decade
+    file has many entries for month 7, and without the year there is no way to
+    separate a 2030 window from a 2050 one. The first version of this function
+    dropped it, which was harmless for the single-year Phase 3 test and wrong
+    for anything else.
+    """
     extract_dir = _extract(zip_path)
     nc_path = next(extract_dir.glob("tas_*.nc"))
     ds = xr.open_dataset(nc_path)
     monthly_mean = ds["tas"].mean(dim=["lat", "lon"])
     return [
-        {"month": int(t.dt.month), "temperatureC": round(float(v) - 273.15, 2)}
+        {"year": int(t.dt.year), "month": int(t.dt.month), "temperatureC": round(float(v) - 273.15, 2)}
         for t, v in zip(monthly_mean["time"], monthly_mean.values)
     ]
 
 
 def parse_precipitation_monthly(zip_path: Path) -> list[dict]:
-    """Returns [{month: 1-12, rainfallMmPerDay: float}, ...] — regional mean
-    per month. Raw units are kg/m2/s (~mm/s); converted to mm/day, the more
+    """Returns [{year, month: 1-12, rainfallMmPerDay: float}, ...] — regional
+    mean per month. Raw units are kg/m2/s (~mm/s); converted to mm/day, the more
     interpretable unit — NOT summed into a monthly total here (that needs
     each month's day-count, easy to get wrong; leave that to whoever
-    consumes this for the actual monthly-total calculation)."""
+    consumes this for the actual monthly-total calculation).
+
+    See parse_temperature_monthly on why `year` is included."""
     extract_dir = _extract(zip_path)
     nc_path = next(extract_dir.glob("pr_*.nc"))
     ds = xr.open_dataset(nc_path)
     monthly_mean = ds["pr"].mean(dim=["lat", "lon"])
     return [
-        {"month": int(t.dt.month), "rainfallMmPerDay": round(float(v) * 86400, 3)}
+        {"year": int(t.dt.year), "month": int(t.dt.month), "rainfallMmPerDay": round(float(v) * 86400, 3)}
         for t, v in zip(monthly_mean["time"], monthly_mean.values)
     ]

@@ -1,0 +1,180 @@
+{
+  "generatedAt": "2026-08-18T01:07:29.910506+00:00",
+  "totals": {
+    "exposureTry": 147300000.0,
+    "loans": 340,
+    "weightedPd": 0.024000000000000007,
+    "expectedCreditLossTry": 1590840.0000000005,
+    "commercialPremiumTry": 11695486.11111111,
+    "statePaysTry": 8186840.277777776,
+    "farmerPaysTry": 3508645.8333333335,
+    "portfolioPremiumRate": 0.07939909104623971
+  },
+  "anchors": {
+    "baselineAgriculturalPd": 0.024,
+    "baselinePdSource": "TCMB research blog, agriculture-sector NPL ratio 2.4% (June 2016)",
+    "sectorNplCrosscheck": 0.0229,
+    "sectorNplSource": "BDDK monthly bulletin, all-sector NPL 2.29% (March 2026)",
+    "subsidyRate": 0.7,
+    "subsidySource": "TARS\u0130M \u2014 state pays 50\u201370% of premium; 70% for village-based yield insurance"
+  },
+  "assumptions": {
+    "lgd": 0.45,
+    "climateBeta": 0.55,
+    "lossSeverity": 0.3,
+    "premiumLoading": 0.25,
+    "credibilityConstantYears": 9.0
+  },
+  "sensitivity": [
+    {
+      "beta": 0.0,
+      "minPd": 0.024,
+      "maxPd": 0.024,
+      "pdSpreadRatio": 1.0,
+      "totalExpectedLoss": 1590840.0,
+      "worstRegionShareOfLoss": 0.26137135098438563
+    },
+    {
+      "beta": 0.3,
+      "minPd": 0.02101001111458924,
+      "maxPd": 0.028223987342244412,
+      "pdSpreadRatio": 1.3433589914974309,
+      "totalExpectedLoss": 1590840.0000000005,
+      "worstRegionShareOfLoss": 0.2536110144316759
+    },
+    {
+      "beta": 0.55,
+      "minPd": 0.018295566087473028,
+      "maxPd": 0.03256199022438075,
+      "pdSpreadRatio": 1.7797749503184785,
+      "totalExpectedLoss": 1590840.0000000005,
+      "worstRegionShareOfLoss": 0.28043955747168164
+    },
+    {
+      "beta": 0.8,
+      "minPd": 0.01547858187955872,
+      "maxPd": 0.03753503042076688,
+      "pdSpreadRatio": 2.424965717972929,
+      "totalExpectedLoss": 1590839.9999999986,
+      "worstRegionShareOfLoss": 0.30928262618408536
+    },
+    {
+      "beta": 1.2,
+      "minPd": 0.011159184464274094,
+      "maxPd": 0.04605425248635957,
+      "pdSpreadRatio": 4.127026722589033,
+      "totalExpectedLoss": 1590840.0000000002,
+      "worstRegionShareOfLoss": 0.3558766133304999
+    }
+  ],
+  "regions": [
+    {
+      "regionId": "antalya-greenhouse-region",
+      "name": "Antalya Greenhouse Region",
+      "exposureTry": 21800000.0,
+      "loansCount": 46,
+      "currentRiskScore": 41.0,
+      "meanAnnualRisk": 53.559761904761906,
+      "defaultProbability": 0.03256199022438075,
+      "expectedCreditLossTry": 319433.12410117517,
+      "lossYearRate": 0.24382716049382713,
+      "purePremiumRate": 0.07314814814814814,
+      "commercialPremiumTry": 1993287.0370370368,
+      "statePaysTry": 1395300.9259259256,
+      "farmerPaysTry": 597986.1111111111,
+      "subsidyFlatTry": 1395300.9259259256,
+      "subsidyRiskTargetedTry": 1160453.7872155996
+    },
+    {
+      "regionId": "central-anatolia-mixed-portfolio",
+      "name": "Central Anatolia Mixed Portfolio",
+      "exposureTry": 32800000.0,
+      "loansCount": 63,
+      "currentRiskScore": 39.43,
+      "meanAnnualRisk": 47.53801467051467,
+      "defaultProbability": 0.018295566087473028,
+      "expectedCreditLossTry": 270042.5554511019,
+      "lossYearRate": 0.07716049382716049,
+      "purePremiumRate": 0.023148148148148147,
+      "commercialPremiumTry": 949074.074074074,
+      "statePaysTry": 664351.8518518518,
+      "farmerPaysTry": 284722.22222222225,
+      "subsidyFlatTry": 664351.8518518518,
+      "subsidyRiskTargetedTry": 531374.9022170607
+    },
+    {
+      "regionId": "izmir-olive-farms",
+      "name": "\u0130zmir Olive Farms",
+      "exposureTry": 14600000.0,
+      "loansCount": 58,
+      "currentRiskScore": 58.65,
+      "meanAnnualRisk": 51.19138167388167,
+      "defaultProbability": 0.02505588343634141,
+      "expectedCreditLossTry": 164617.15417676306,
+      "lossYearRate": 0.1882716049382716,
+      "purePremiumRate": 0.05648148148148148,
+      "commercialPremiumTry": 1030787.037037037,
+      "statePaysTry": 721550.9259259258,
+      "farmerPaysTry": 309236.1111111111,
+      "subsidyFlatTry": 721550.9259259258,
+      "subsidyRiskTargetedTry": 858442.3125942938
+    },
+    {
+      "regionId": "konya-wheat-district",
+      "name": "Konya Wheat District",
+      "exposureTry": 38500000.0,
+      "loansCount": 97,
+      "currentRiskScore": 41.79,
+      "meanAnnualRisk": 48.00588624338624,
+      "defaultProbability": 0.01912265361613038,
+      "expectedCreditLossTry": 331299.9738994588,
+      "lossYearRate": 0.1882716049382716,
+      "purePremiumRate": 0.05648148148148148,
+      "commercialPremiumTry": 2718171.296296296,
+      "statePaysTry": 1902719.9074074072,
+      "farmerPaysTry": 815451.388888889,
+      "subsidyFlatTry": 1902719.9074074072,
+      "subsidyRiskTargetedTry": 1612959.0598601503
+    },
+    {
+      "regionId": "karaman-mustafa-demir-wheat",
+      "name": "Mustafa Demir Wheat Farm",
+      "exposureTry": 6400000.0,
+      "loansCount": 12,
+      "currentRiskScore": 36.88,
+      "meanAnnualRisk": 49.16123015873016,
+      "defaultProbability": 0.020594696792795616,
+      "expectedCreditLossTry": 59312.726763251376,
+      "lossYearRate": 0.24382716049382713,
+      "purePremiumRate": 0.07314814814814814,
+      "commercialPremiumTry": 585185.1851851852,
+      "statePaysTry": 409629.6296296296,
+      "farmerPaysTry": 175555.55555555556,
+      "subsidyFlatTry": 409629.6296296296,
+      "subsidyRiskTargetedTry": 306449.12542411324
+    },
+    {
+      "regionId": "sanliurfa-cotton-zone",
+      "name": "\u015eanl\u0131urfa Cotton Zone",
+      "exposureTry": 33200000.0,
+      "loansCount": 64,
+      "currentRiskScore": 59.24,
+      "meanAnnualRisk": 52.6737037037037,
+      "defaultProbability": 0.029861744685960517,
+      "expectedCreditLossTry": 446134.4656082501,
+      "lossYearRate": 0.3549382716049383,
+      "purePremiumRate": 0.10648148148148148,
+      "commercialPremiumTry": 4418981.481481481,
+      "statePaysTry": 3093287.037037037,
+      "farmerPaysTry": 1325694.4444444445,
+      "subsidyFlatTry": 3093287.037037037,
+      "subsidyRiskTargetedTry": 3717161.0904665594
+    }
+  ],
+  "caveats": [
+    "No observed defaults, claims or yield losses exist for this portfolio. The PD LEVEL is anchored to a published sector NPL ratio; only its DISTRIBUTION across regions comes from the climate model.",
+    "The climate sensitivity of default (beta) cannot be estimated without real defaults. The sensitivity table shows what the answer would be across a plausible range, including beta = 0, where the climate index changes nothing.",
+    "Loss severity given a damaging year is assumed, not measured, so premium levels scale directly with it. Only the product of frequency and severity is pinned down.",
+    "Premium frequency is measured from a 9-year record and credibility-weighted toward the portfolio rate; no region has enough history to be priced on its own experience."
+  ]
+}

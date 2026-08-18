@@ -6,9 +6,9 @@ for the file-structure guide and how to run the app.
 
 ## START HERE (read this first, in a new session)
 
-**Status as of 2026-08-18**: Phases 0–3 fully done. Phase 4 has real, working progress
-(not synthetic) but is not finished. Phases 5–7 not started. Full detail for every phase
-is below this section — read that before doing new work, don't just skim this summary.
+**Status as of 2026-08-18**: Phases 0–5 fully done. Phases 6–7 not started. Full detail
+for every phase is below this section — read that before doing new work, don't just skim
+this summary.
 
 | Phase | Status |
 |---|---|
@@ -16,15 +16,32 @@ is below this section — read that before doing new work, don't just skim this 
 | 1 — MVP UI | ✅ Done |
 | 2 — Backend & data model | ✅ Done |
 | 3 — Data ingestion (Sentinel-2, ERA5, MODIS, CMIP6, Airflow) | ✅ Done |
-| 4 — AI risk modeling | 🟡 Real historical training done (75.4%±7.1% CV accuracy); LSTM, SHAP, larger dataset, and wiring the model into the live app's actual risk scores are NOT done |
-| 5 — Financial integration | ⬜ Not started |
+| 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG |
+| 5 — Financial integration | ✅ Done — CMIP6 scenarios wired, PD/premium/subsidy anchored to published statistics, correlated Monte Carlo, all surfaced in the app |
 | 6 — Test & validate | ⬜ Not started |
 | 7 — Pilot & packaging | ⬜ Not started |
 
-**Immediate next steps, in order of what's most blocking**: see Phase 4's remaining
-checklist for the 5 open items there; the most consequential is wiring the trained
-model's output into the app's actual displayed risk scores (right now the dashboard
-still shows the deck's original seeded numbers, not the model's predictions).
+**If you read nothing else about Phase 4, read this.** The Phase 4 rebuild (2026-08-18)
+changed what the model *does*, on the basis of measurements rather than preference:
+
+1. **The dashboard's risk scores are now a deterministic index, not a model output.**
+   They are arithmetic over real Sentinel-2 + ERA5 measurements. No ML in the path, fully
+   auditable. This replaced the deck's seeded numbers.
+2. **The ML model forecasts next month's soil-moisture anomaly**, not the risk level.
+   Forecasting the risk level was built first and measured to have effectively no skill
+   (R² of a few hundredths) — heat and rainfall anomalies have almost no month-to-month
+   memory, which
+   is the weather-predictability limit and not a tuning problem. Soil moisture is the one
+   variable here with real memory (lag-1 autocorrelation +0.32). The evidence is
+   reproducible: `ml-service/experiments/forecast_skill.py`.
+3. **The previous 75.4% accuracy figure was not measuring anything real.** Its label was a
+   formula over the model's own inputs, so the task was arithmetic recovery, and its
+   5-fold CV shuffled temporally autocorrelated rows, which leaks. Both are fixed; don't
+   compare the new numbers to the old one, they measure different things.
+
+**Immediate next step**: Phase 6 (test & validate). See the Phase 5 section for the one
+thing that gates real progress there — no observed loss data exists, so nothing financial
+is yet validated against outcomes.
 
 **Environment/setup facts a fresh session needs, not just code inspection**:
 - Local Postgres runs via `docker compose up -d db` — the app will fail to connect without it.
@@ -38,13 +55,29 @@ still shows the deck's original seeded numbers, not the model's predictions).
   rather than re-deriving credential-acquisition steps from scratch — that whole journey
   is already documented in Phase 3 below.
 - ml-service's Python deps live in `ml-service/.venv/` (gitignored) — run
-  `pip install -r ml-service/requirements.txt` there if it's missing.
+  `pip install -r ml-service/requirements.txt` there if it's missing. Phase 4 added
+  `torch` and `shap`; both work on this venv's Python 3.14 (torch 2.13, shap 0.52).
+- **Runbook**, in dependency order, from `ml-service/`:
+  - Phase 4: `python build_history.py` (~10 min, refetches all 18 regions) ->
+    `python dataset.py` (rebuilds the panel, prints the class distribution) ->
+    `python train_xgb.py` -> `python train_lstm.py` -> `python validate_events.py` ->
+    `python backfill_db.py` (rewrites the app's risk scores).
+  - Phase 5: `python build_projections.py` (~12 min, 36 CMIP6 requests — only needed when
+    the region set, model or horizons change) -> `python scenarios.py` ->
+    `python finance_report.py` -> `python simulate.py`.
+  - Airflow's `climavex_weekly_retraining` runs all of this weekly EXCEPT
+    `build_projections.py`, on purpose: multi-decade climate deltas cannot change week to
+    week, and re-downloading them would burn CDS quota for an unchanged number.
+- The ML service must be running for the region pages' drought-forecast card:
+  `python -m uvicorn app.main:app --port 8001` from `ml-service/`. Everything else in the
+  app degrades gracefully without it — `/model` reads artifacts straight off disk, and the
+  forecast card simply doesn't render.
 - One never-explained file sits in the repo root: `_...#882250.pdf` (long space-padded
   filename). Untouched all project long because Sahil never said what it is — don't
   move, delete, or read it without asking first.
-- Sahil is a complete ML beginner using this project to learn ML as a field — if
-  continuing Phase 4 work, default to explaining concepts and reasoning as you go
-  (per his explicit request), not just executing silently, unless he says otherwise.
+- Sahil is a complete ML beginner using this project to learn ML as a field — default to
+  explaining concepts and reasoning as you go (per his explicit request), not just
+  executing silently, unless he says otherwise.
 
 ## Housekeeping (2026-08-17)
 - Removed unused default Next.js starter SVGs from `public/` (dead files, no code referenced them)
@@ -277,108 +310,273 @@ Copernicus Data Space (Sentinel-2) all confirmed working — the Sentinel-2 one 
 OAuth token round-trip, not just format-checking. Nothing left blocking Phase 3 ingestion
 code. Phase 2 (backend/DB) is already done.
 
-## Phase 4 — AI risk modeling
-- [x] **Proof-of-concept started (2026-08-17), on synthetic data.** Autonomous decision
-      (Sahil was away, told me to proceed without asking): Phase 3 real ingestion is
-      blocked on dataset accounts, but the training + metrics-logging + accuracy/loss-curve
-      pipeline Sahil explicitly asked for didn't need to wait — built and demonstrated it
-      now on synthetic data generated from the 6 seeded regions' climate patterns, clearly
-      labeled `SYNTHETIC_PLACEHOLDER` everywhere (train.py docstring, metrics JSON, and a
-      banner on the `/model` dashboard page). **Swap `generate_synthetic_dataset()` in
-      `ml-service/train.py` for a real data loader once Phase 3 lands — nothing else in
-      the pipeline (training loop, metrics logging, FastAPI serving, dashboard charts)
-      should need to change.**
-- [x] `ml-service/` — separate Python service per the locked-in decision, venv-based
-      (Python 3.14 confirmed compatible with xgboost/fastapi/sklearn/pandas/numpy)
-  - [x] `train.py`: synthetic dataset generator (4000 samples, jittered around the 6
-        region archetypes) → XGBoost multiclass classifier (5 risk levels) → per-round
-        train/validation loss (mlogloss) + accuracy (1-merror) logged to
-        `artifacts/latest-training-run.json`; model saved to `artifacts/model.json`.
-        Verified run: 86.3% validation accuracy, best iteration 19/40 (early stopping).
-  - [x] `app/main.py`: FastAPI service (`/health`, `/score`) serving the trained model —
-        verified live: scoring the Karaman wheat farm's real seeded climate indicators
-        through it returns risk level 3 (Medium), matching the seeded data exactly.
-  - [ ] Not yet wired: Next.js API routes don't call this service yet (still reads
-        risk scores from Postgres, seeded from the deck's numbers) — that wiring is real
-        Phase 5 (financial integration) territory once real training data exists.
-- [x] Accuracy/loss curve charts — built as a **"Model" page in the Next.js dashboard**
-      (`/model`, `TrainingCurveChart.tsx`), matching `ScenarioChart`'s styling/palette.
-      Shows both curves, final accuracy, sample counts, best iteration, and gain-based
-      feature importance. Verified live in-browser.
-- [x] **Trained on real historical data (2026-08-18)** — walked through as a teaching
-      session for Sahil (complete ML beginner, wants ML as a career field), narrated step
-      by step rather than just executed. Real dataset built from backfilled history, not
-      the live-snapshot data Phase 3 ingests day-to-day:
-  - `ingest/sentinel2.py`'s new `get_ndvi_history()`: one Statistical API call per region
-    with `aggregationInterval: P1M` returns many months in a single request instead of
-    one call per month — 19 real monthly NDVI readings x 6 regions in 6 total API calls.
-  - `ingest/era5.py`'s new `request_region_history()` + `ingest/parse_era5.py`'s
-    `parse_era5_history()`: same batching idea for CDS — one request per region covering
-    a full year+ (list of months/years), sampling one representative day per month (the
-    15th) rather than every day, an explicit precision-for-speed tradeoff. Real finding
-    along the way: CDS silently drops unavailable future months from a cross-product
-    year x month request rather than erroring — caught by inspecting the actual response,
-    not by trusting "no exception was raised."
-  - `build_real_dataset.py`: merges the two histories into 114 real monthly samples
-    (6 regions, Jan 2025-Jul 2026) and derives `risk_level` labels via the same weighted
-    formula as the synthetic run — **features are real, labels are still engineered**
-    (real historical loan/loss outcomes aren't available), a distinction called out
-    explicitly to Sahil before writing any code, and again in the shipped metrics JSON's
-    `note` field and the `/model` page banner.
-  - `train_real.py`: same XGBoost setup as `train.py`, shallower (`max_depth=3` vs 4,
-    `reg_lambda=3.0`, `min_child_weight=3`) given ~90 training rows vs. 3200 synthetic ones.
-  - **Real debugging arc, each one a genuine methodology lesson, not just a code bug**:
-    1. First run: **100% validation accuracy** — looked great, was actually **label
-       leakage** (the label formula's inputs were the same features fed to the model, so
-       there was nothing genuinely uncertain to learn). Root-caused by comparing against
-       the synthetic run's deliberate label noise, which this real version had omitted.
-       Fixed: added the same `N(0, 6)` noise to the label formula, seeded for
-       reproducibility.
-    2. Next run: 82.6% accuracy, `best_iteration=0` — inspected the actual per-round
-       train/val loss and accuracy numbers (not just the final summary) and found the
-       early-stopping metric (`merror`, accuracy-based) had stopped after round 1 purely
-       off a lucky argmax on a 23-sample validation set, while validation *loss* kept
-       improving for 15+ more rounds. Fixed: reordered `eval_metric` so `mlogloss` (a
-       smoother, less sample-size-sensitive signal) drives early stopping instead.
-    3. Next run: `best_iteration=99` (ran the full 100 rounds), accuracy dropped to
-       69.6% — train accuracy 96% vs. validation 70%, textbook overfitting, exactly the
-       concept explained to Sahil *before* any training began. Root cause: a single
-       23-sample validation split is too small/noisy to trust for *any* early-stopping
-       metric, not a wrong-metric problem. Fixed properly, not by further hyperparameter
-       guessing: added real 5-fold stratified cross-validation (`cross_validate()`,
-       `sklearn.StratifiedKFold`) as the actual reported metric.
-  - **Final, honest result: 75.4% mean accuracy ± 7.1% std across 5 folds** (individual
-    folds: 65.2%–87.0%). That spread is reported as a first-class number, not hidden —
-    it's the real uncertainty in an estimate built from only 114 samples. This is the
-    number that should be trusted, not any single train/val split's accuracy (which
-    ranged from 69.6% to 100% across attempts, depending on how the model happened to be
-    evaluated, not on how good it actually was).
-  - **Real, structural data gap found, not fixable in code**: `risk_level` 1 (very low)
-    and 5 (very high) have **zero examples** in this 19-month window — Karaman's drought
-    index sits in a narrow real range that never produced those labels. Surfaced
-    prominently: console warning during training, `missingClasses` field in the saved
-    metrics, and a red banner on the `/model` page. Needs more regions and/or a longer
-    time window (or a period that included a genuine extreme event), not a modeling fix.
-  - **Wired into the dashboard**: `src/lib/ml.ts` now prefers `real-training-run.json`
-    over the synthetic `latest-training-run.json` when both exist; `/model` page shows
-    the cross-validation fold breakdown as its own card (labeled "the trustworthy
-    accuracy estimate"), a missing-classes warning banner, and relabels the illustrative
-    single-split curves as visualization-only, pointing back at the CV number for the
-    metric that actually generalizes. Verified live in-browser.
-- [ ] Feature engineering from a larger real dataset (more regions and/or longer time
-      window — would also help fill the missing risk_level 1/5 classes)
-- [ ] LSTM model: spatio-temporal risk sequence modeling (not started — XGBoost only so far)
-- [ ] SHAP explainability outputs surfaced in API/report
-- [ ] Model validation against historical events; retraining loop (Airflow, weekly cadence)
-- [ ] Wire `real-model.json`/the FastAPI `/score` endpoint into the live app's actual risk
-      scores (still reads from Postgres, seeded from the deck's numbers) — real Phase 5
-      territory once labels are trustworthy enough to act on financially
+## Phase 4 — AI risk modeling — DONE (2026-08-18)
 
-## Phase 5 — Financial integration
-- [ ] Risk score → credit risk (default probability) conversion logic
-- [ ] Risk score → insurance premium pricing logic
-- [ ] Risk score → subsidy allocation logic
-- [ ] Monte Carlo simulation: 2030 & 2050 scenario financial impact
+Rebuilt from the data layer up. The earlier Phase 4 work (synthetic proof-of-concept, then
+a 114-sample "real" run reporting 75.4% ± 7.1% CV accuracy) is superseded and its files are
+deleted — `train.py`, `train_real.py`, `build_real_dataset.py`. Read the "START HERE"
+summary above before the detail below.
+
+### What was wrong with the previous Phase 4, found by inspecting its outputs
+- **Two of five risk classes were arithmetically unreachable, not under-sampled.** The old
+  label needed soil moisture near 0 *and* heavy rainfall in the same month to reach level 5
+  — physically contradictory, since rain wets the soil layer ERA5 measures. PLAN.md had
+  recorded this as a data-collection gap that more regions would fill. That diagnosis was
+  wrong: no amount of real data produces an observation the label forbids.
+- **Soil moisture was double-counted.** `drought_index` *was* `100 - soil`, and the formula
+  added `0.20*(100-soil)` on top, so one variable carried 58% of the label (37 of ~52
+  average points). Rainfall carried 2.5, because 60% of rainfall readings were exactly
+  `0.00` — an artifact of sampling one day per month.
+- **The label was a function of the model's own inputs**, so training was formula recovery.
+  The 100%-accuracy first run was the symptom; adding N(0,6) noise lowered the number
+  without making the task meaningful.
+- **The 5-fold CV shuffled temporally autocorrelated rows**, putting near-duplicates of the
+  validation rows into training.
+
+### Data (`build_history.py`, `dataset.py`)
+- [x] **18 regions x 103 months (2018-01 to 2026-07), 1822 region-months** — up from 6
+      regions x 19 months. The 6 product regions plus 12 training-only ones (Rize, Ordu,
+      Samsun, Adana, Erzurum, Van, Aydın, Çanakkale, Nevşehir, Diyarbakır, Manisa,
+      Tekirdağ), chosen to span Turkey's real agro-climatic range: **377 mm/yr in Karaman to
+      1923 mm/yr in Rize**, 6.3 °C in Erzurum to 19.9 °C in Adana. Training-only regions
+      never enter the app, the DB, or the weekly ingestion DAG.
+- [x] **Switched ERA5 to the monthly-means product.** The old path sampled the 15th of each
+      month from the hourly product, so "monthly rainfall" meant "rain that fell on the
+      15th" — zero for 60% of months. Monthly means are exact by construction, a far smaller
+      download, and return in ~80s. Zero-rainfall rows fell from 60% to 0.3% (6 of 1854).
+- [x] **`build_history.py` makes the backfill reproducible.** The previous history was built
+      by hand at a REPL and could not be regenerated from the repo — a real problem for data
+      that feeds a model: if you cannot rebuild the inputs, you cannot audit the outputs.
+- [x] Real bug found and fixed: a `P1M` Sentinel-2 bucket starting on the 1st runs to the
+      1st of the *next* month, so a range ending on the 31st silently returns **zero buckets
+      with HTTP 200 and status "OK"**. Every region was quietly losing its final month.
+
+### Risk index — what the dashboard actually shows (`dataset.py`)
+- [x] **Anomalies, not absolutes.** Every region-month is scored against that region's own
+      climatology for that calendar month — 40 mm of July rain is a drought signal in Rize
+      and a wet month in Konya. Same construction as operational drought indices (SPI,
+      Kogan's VCI/TCI); gaussian standardized anomalies rather than SPI's gamma fit, since
+      8-9 samples per region-month is too few to fit a shape parameter.
+- [x] **Hazards combine by dominance, not averaging**:
+      `worst + (100-worst)*(0.25*second/100)`. Preserving the maximum is the difference
+      between "rare" and "unreachable" — the obvious `0.8*worst + 0.2*second` caps a single
+      catastrophic hazard at 80 and left level 5 with **a single example in the whole panel**.
+- [x] **Structural + anomaly split**, so a normal month in a semi-arid basin does not score
+      zero risk: `risk_score = 0.40*structural + 0.60*anomaly`.
+- [x] **All five classes now populated**: 3.5% / 18.5% / 62.2% / 14.3% / 1.6%.
+- [x] **Climatology leakage fixed**: anomalies are measured against months before
+      `CLIMATOLOGY_REFERENCE_END = 2024-08-01`, so no validation or test month helps define
+      the baseline it is later judged against. This was invisible in the accuracy numbers
+      and cost most of the apparent skill once corrected — the vegetation model's anomaly
+      correlation fell from +0.387 to +0.030 when the leak was closed.
+
+### Models (`train_xgb.py`, `train_lstm.py`, `experiments/forecast_skill.py`)
+- [x] **The target was chosen by measurement, not preference.** Three candidate tasks were
+      built and scored on identical leak-free temporal holdouts:
+
+      | Task | Result |
+      |---|---|
+      | Forecast next month's risk level | **No usable skill** — R2 of a few hundredths; regression MAE is level with simply predicting the training mean |
+      | Nowcast NDVI from concurrent weather | **No skill** over climatology (R2 -0.05); monthly NDVI anomalies are mostly measurement noise (autocorrelation +0.16) |
+      | Forecast next month's soil-moisture anomaly | **Real skill** — soil moisture has genuine physical memory (autocorrelation +0.32) |
+
+      `experiments/forecast_skill.py` reproduces all of it. Keep that file: without it, the
+      obvious question "why not just predict the risk score the product displays?" has no
+      answer in the repo, and someone will rebuild a model that cannot work.
+- [x] **Deployed model: 1-month soil-moisture anomaly forecast** (agricultural drought early
+      warning). Held-out test (2025-08 to 2026-07, scored once):
+      **R2 +0.387 vs persistence, +0.113 vs climatology, correlation +0.334.**
+      Both baselines are reported because beating climatology alone would prove nothing more
+      than that soil moisture is autocorrelated. **Skill is gone by a 2-month horizon**
+      (R2 -0.01 vs climatology) — stated, not hidden.
+- [x] **LSTM built to answer a question, not to tick a box**: does month order carry signal a
+      flattened tree model cannot use? Identical features, splits and baselines.
+      **R2 +0.410 against XGBoost's +0.387 — a +0.023 difference, i.e. no meaningful
+      advantage.** All 32 configurations in the hyperparameter sweep landed within a 4% band,
+      which says the ceiling is data-limited, not architecture-limited. The deployed forecast
+      therefore uses XGBoost: seconds to train, and exact TreeSHAP.
+- [x] **Temporal splits throughout** (train <=2024-07, validation 2024-08 to 2025-07, test
+      2025-08 to 2026-07), plus expanding-window CV. Never shuffled — adjacent samples share
+      overlapping input windows. LSTM input scaling uses training-split statistics only.
+- [x] **SHAP**: exact TreeSHAP, surfaced on `/model` and per region. The top driver is **last
+      month's rainfall anomaly**, which is what the physics predicts — an attribution ranking
+      that disagreed with the physics would be a reason to distrust the model.
+
+### Validation against real events (`validate_events.py`)
+- [x] Backtested the index against six documented Turkish climate events (2020-21 Central
+      Anatolian drought, summer 2021 Mediterranean heat, August 2021 Black Sea floods,
+      March 2023 Şanlıurfa floods, August 2023 heat wave, 2024 record heat).
+      **18 of 37 event region-months flagged (49%) against a 15% chance level — 3.3x.**
+      Both flood events scored 100%.
+- [x] Misses are informative rather than hidden: a 5-month drought flags its peak months, not
+      all five, and Konya's August 2024 "miss" was verified as correct data (24.3 °C against
+      a 24.7 °C normal — 2024's extreme month there was June, which the index caught at the
+      99th percentile).
+- [x] Caveats stated in the output: 18 sampled points are not national coverage, and ERA5
+      monthly means cannot represent a sub-monthly flash flood.
+
+### Wired into the live app
+- [x] **`backfill_db.py`** replaced the 6 seeded deck risk scores with **615 monthly risk
+      scores** computed from real data, plus the matching historical climate snapshots.
+- [x] **`ingest/score_snapshot.py`** — every weekly ingestion now scores the snapshot it just
+      wrote, in the same run. Previously ingestion wrote measurements that nothing scored, so
+      the dashboard showed fresh readings beside a stale number.
+- [x] **Training/serving skew found and fixed.** Live ingestion sampled a *partial* month from
+      the hourly product and scored it against *full-month* climatology. The first half of
+      August is reliably hotter than the August mean around the Mediterranean, so this read as
+      a +3 sigma heat anomaly and put **three of six regions at level 5 at once** (Antalya
+      99.3). Both halves were correct alone and only wrong together. Live ingestion now uses
+      the same monthly-means product, calendar-month boundaries and NDVI aggregation as the
+      historical path, for the last *complete* month. Scores returned to a plausible
+      36.9-59.2. The cost — "live" means last complete month — is the honest resolution for a
+      monthly index, and ERA5's ~5-day publication latency ruled out true real-time anyway.
+- [x] FastAPI service (`/health`, `/index/{id}`, `/score`, `/forecast/{id}`) keeps the
+      deterministic index and the prediction **explicitly separate**, because a lender reading
+      a risk score should know which one it is. Next.js proxies it via
+      `/api/regions/[id]/forecast` rather than exposing the internal service to browsers.
+- [x] `/model` page rebuilt: both baselines, the LSTM-vs-XGBoost comparison, SHAP attribution,
+      attribution by lag, and the event backtest. Region pages carry a drought-forecast card
+      with per-prediction SHAP contributions translated into plain language.
+- [x] **`airflow/dags/climavex_retraining_dag.py`** — weekly (Sundays 03:00): refresh history
+      -> train XGBoost -> train LSTM -> backfill scores, with event validation in parallel.
+      The climatology reference period is deliberately **not** advanced automatically: moving
+      it silently redefines "normal" and every historical score with it, which is a human
+      judgement call rather than a scheduler's.
+
+### Known limits, stated plainly
+- **Labels are still engineered.** The index is a formula over real measurements, not an
+  observed outcome. Real supervision would be yield losses, insurance claims, or loan
+  defaults per region-month, which this project does not have. Every accuracy number means
+  "recovers a climate-stress index", never "predicts farm losses". This is the biggest single
+  gap between this and a system anyone could underwrite with.
+- **Forecast skill is modest and single-horizon** — useful as early warning, not precise
+  enough to price against on its own.
+- **NDVI anomalies are noise-dominated** at this sampling (small sample boxes, cloud
+  contamination, varying usable-scene counts). Fixing that is a data-quality job — better
+  compositing, larger areas — not a modelling one.
+- Soil & land-use ingestion is still deferred (Phase 3), so `parse_era5.py` still normalizes
+  soil moisture against generic wilting-point/field-capacity constants.
+
+## Phase 5 — Financial integration — DONE (2026-08-18)
+
+Converts the climate risk index into credit, insurance and subsidy terms, and projects it
+forward under CMIP6. Built autonomously; every calibration decision below was made in the
+absence of loss data and is documented as such.
+
+### The calibration position, stated first
+This project has no observed defaults, claims or yield losses. Nothing financial here is
+*fitted* — it is *structured* and *anchored*:
+1. **Every absolute level is anchored to a published figure**, cited inline with its date.
+2. **The climate index never sets the level, only the distribution.** It redistributes a
+   published portfolio base rate across regions, so the portfolio average always reproduces
+   the anchor and only the relative ordering comes from our model.
+3. **Everything unanchored is a named `ASSUMPTION_` constant with a sensitivity analysis.**
+
+Anchors used (`ml-service/finance.py`):
+| Value | Figure | Source |
+|---|---|---|
+| Agricultural NPL | 2.4% (June 2016) | TCMB research blog — the only agriculture-specific Turkish figure found; a decade old, treated as order-of-magnitude |
+| All-sector NPL | 2.29% (March 2026) | BDDK monthly bulletin — carried only as a cross-check |
+| State premium subsidy | 50–70%, 70% for village-based yield insurance (the product covering drought) | TARSİM |
+
+### CMIP6 scenarios (`build_projections.py`, `scenarios.py`)
+- [x] **36 CMIP6 requests** — 6 regions x {historical 2005-2014, SSP2-4.5, SSP5-8.5} x
+      {temperature, precipitation}, MPI-ESM1-2-LR, horizons 2030 (2026-2035) and 2050 (2046-2055).
+      Ten-year windows because a single projected year is weather, not climate.
+- [x] **Delta-change bias correction, not raw model output.** Measured, not assumed: CMIP6 puts
+      Karaman's July at 28.9 °C against an observed ~24-25 °C, a **+4 °C warm bias** from a ~1.9°
+      grid cell smearing a basin together with its surroundings. Raw absolutes fed into an
+      ERA5-calibrated index would report a permanent heatwave in every scenario including the
+      baseline. Additive delta for temperature, multiplicative ratio for precipitation (an
+      additive rainfall delta can drive a dry month negative; a ratio cannot).
+- [x] **Projection re-scores the ACTUAL observed months** under the shifted climate, so real
+      variability, persistence and cross-region correlation are preserved exactly and only the
+      baseline moves. Anomalies are re-measured against the **unshifted** climatology on
+      purpose: risk is relative to what farms and irrigation are currently adapted to, so a
+      hotter future must read as elevated risk rather than normalize away.
+- [x] **Soil moisture is projected** through a first-order empirical response fitted on the
+      panel (`z_soil ~ 0.623*z_rain − 0.124*z_temp`, R² 0.50, signs physically correct). CMIP6
+      supplies no soil variable and holding soil fixed would neuter the exercise. Vegetation is
+      **not** projected — CMIP6 has no NDVI, and Phase 4 measured that weather does not predict
+      NDVI anomalies here anyway.
+- [x] Real bug fixed: the CMIP6 parsers returned `month` but not `year`, which is harmless for a
+      single-year request and silently wrong for a multi-decade one — there is no way to separate
+      a 2030 window from a 2050 one without it.
+
+### Credit, insurance and subsidy (`finance.py`, `portfolio.py`, `finance_report.py`)
+- [x] **PD mapping**: `logit(PD_i) = α + β·z_i`, with α solved by bisection so the
+      exposure-weighted mean reproduces the 2.4% anchor exactly. Log-odds form keeps every PD
+      inside (0,1); a linear map would return negative probabilities for low-risk regions.
+      Result: **1.83%–3.26% across regions, 2.40% weighted**, expected credit loss TRY 1.59m on
+      TRY 147.3m exposure.
+- [x] **Sensitivity on β**, the one parameter that cannot be estimated without real defaults,
+      including **β = 0 as an explicit null model**. Total expected loss is identical in every
+      row — β redistributes risk, it never invents portfolio-level risk.
+- [x] **Insurance premium**: frequency x severity, with frequency **measured** as the fraction of
+      region-years containing a level-5 month, then **credibility-weighted** (Bühlmann,
+      `Z = n/(n+K)`, K = 9 years) toward the 18-region portfolio rate. Portfolio commercial
+      premium **7.94% of sum insured**.
+- [x] **Subsidy**: TARSİM's flat 70% scheme, reported beside a risk-targeted allocation of the
+      same budget so the trade-off is explicit — flat is fair per lira insured, targeted is fair
+      per unit of hazard. Neither is recommended; that is a policy choice.
+
+### Monte Carlo (`simulate.py`)
+- [x] **Gaussian copula, 50,000 simulated years per scenario.** Marginals are each region's
+      empirical annual-risk distribution; dependence is the measured Spearman correlation of
+      annual risk between regions (**mean 0.54**), shrunk 20% toward the identity because 9
+      annual observations of a 6x6 matrix is mostly noise. Defaults are drawn loan by loan, so
+      idiosyncratic risk still diversifies and only the climate driver is shared.
+- [x] **The headline result — correlation is not diversifiable.** Treating regions as
+      independent puts baseline VaR99 at TRY 3.28m instead of TRY 3.60m, understating the tail
+      by **10%**. That gap is the entire reason this is simulated rather than computed in closed
+      form: droughts settle over basins, not districts.
+- [x] Portfolio loss under scenarios (VaR99, vs baseline TRY 3.60m):
+      SSP2-4.5 2030 **+55%**, SSP2-4.5 2050 **+64%**, SSP5-8.5 2030 **+34%**, SSP5-8.5 2050 **+113%**.
+
+### Three real bugs, each found by cross-checking outputs rather than reading code
+1. **Premium rate of 25% of sum insured** — roughly five times any real crop insurance rate. Two
+   compounding errors: counting level-4 ("High") *months* as damaging events, and annualizing
+   them with `1-(1-p)^12`, whose independence assumption is plainly false since drought months
+   arrive consecutively. Fixed by counting loss **years** directly at level 5.
+2. **Zero and 20%+ premiums** for individual regions — Central Anatolia recorded no level-5
+   months in 9 years and was priced at zero. One region-year is worth 11 points of frequency at
+   this sample size, so both figures were mostly sampling noise. Fixed with credibility weighting.
+3. **Simulated mean loss 12.7x the analytic expected loss**, with every component correct in
+   isolation. Two causes: the PD mapping was calibrated on cross-region spread (σ ≈ 1.1 points)
+   then fed year-level scores spanning 60–98, turning a normal bad year into a 13-sigma event;
+   and the logistic is convex here, so the average of PDs exceeds the PD of the average score
+   (Jensen). Fixed by calibrating over the full score **distribution**. The cheap cross-check
+   that caught it — simulated mean vs analytic EL — is worth keeping.
+
+Also corrected: **annual peak risk saturates** (every region reaches ~80 in some summer month,
+spanning just 3.4 points portfolio-wide) and collapsed PDs into a 1.92–2.25% band. The credit
+driver is now the annual **mean** (6.0 points spread). Peak remains the right trigger for
+insurance, where a single catastrophic month pays out — different products, different triggers.
+
+### Wired into the app
+- [x] New **`/financial`** page: per-region PD, expected loss, premium and subsidy split;
+      Monte Carlo VaR99 by scenario; the correlation comparison; the β sensitivity table; and
+      every anchor and assumption listed with its source.
+- [x] **`ClimateScenarioChart`** replaces the seeded 4-curve chart on the region and portfolio
+      pages with 5 real series (baseline + 2 pathways x 2 horizons). `/api/scenario` now serves
+      the projections instead of the seeded `scenario_points` table.
+- [x] Retraining DAG extended: `project_scenarios → finance_report, monte_carlo`.
+      `build_projections.py` is deliberately **excluded** — CMIP6 deltas describe multi-decade
+      change and cannot move week to week, so re-downloading 36 requests every Sunday would burn
+      CDS quota to recompute an unchanged number.
+
+### Known limits
+- **Nothing here is validated against a financial outcome.** The structure is production-shaped;
+  the calibration is not, and cannot be until someone supplies real loss history. This is the
+  gate on Phase 6.
+- **Single climate model, single run.** Emissions pathways barely diverge before ~2040, so the
+  2030 ordering between SSP2-4.5 and SSP5-8.5 is dominated by internal variability rather than
+  emissions — SSP2-4.5 shows the *larger* 2030 loss here. Only the 2050 gap reflects the
+  scenarios themselves. Separating them at 2030 needs a multi-model ensemble.
+- **Delta-change shifts the mean only**, so increases in climate variability — and the extra tail
+  risk they bring — are not represented. Tail numbers will therefore understate.
+- **VaR99 is an order of magnitude, not a capital requirement**: the correlation behind it comes
+  from 9 annual observations.
 
 ## Phase 6 — Test & validate
 - [ ] Backtest against historical disaster/loss data
@@ -406,12 +604,24 @@ ClimaVEX/
 ├── src/app/             # Next.js 16 frontend (App Router) + API routes
 ├── prisma/              # Prisma schema + migrations
 ├── ml-service/
-│   ├── ingest/           # Sentinel-2, ERA5, CMIP6, MODIS ingestion + validation
-│   ├── app/               # FastAPI service (/health, /score)
-│   └── train.py           # XGBoost training (synthetic data, Phase 4 proof-of-concept)
+│   ├── ingest/            # Sentinel-2, ERA5, CMIP6, MODIS ingestion, validation, scoring
+│   ├── app/               # FastAPI service (/health, /index, /score, /forecast)
+│   ├── experiments/       # forecast_skill.py — evidence for the target choice
+│   ├── dataset.py         # panel, climatology, hazard index, supervised windowing
+│   ├── build_history.py   # reproducible 18-region multi-year backfill
+│   ├── train_xgb.py       # deployed drought-forecast model + TreeSHAP
+│   ├── train_lstm.py      # sequence-model comparison (PyTorch)
+│   ├── validate_events.py # backtest against documented climate events
+│   ├── backfill_db.py     # writes computed risk scores into Postgres
+│   ├── build_projections.py # CMIP6 download + delta-change bias correction
+│   ├── scenarios.py       # projects the risk index to 2030/2050
+│   ├── finance.py         # PD, premium, subsidy — pure functions, no I/O
+│   ├── portfolio.py       # assembles exposure + risk from Postgres
+│   ├── finance_report.py  # writes the financial artifact the app reads
+│   └── simulate.py        # correlated Monte Carlo portfolio loss
 ├── airflow/
 │   ├── Dockerfile
-│   └── dags/              # climavex_weekly_ingestion DAG
+│   └── dags/              # climavex_weekly_ingestion + climavex_weekly_retraining
 ├── docker-compose.yml    # db, airflow-db, airflow services
 ├── reference/            # pitch deck PDF (gitignored, not in the repo)
 ├── PLAN.md

@@ -1,0 +1,282 @@
+"""Applies CMIP6 climate deltas to the observed record and re-scores it, giving
+the risk index each region would carry under 2030 and 2050 conditions.
+
+The method, and why it is shaped this way:
+
+  Delta-change (build_projections.py) gives a per-region, per-calendar-month
+  shift in temperature and a multiplier on rainfall. Rather than trying to
+  invent future weather, this module takes the ACTUAL observed months of
+  2018-2026 and asks what each of them would have scored had it occurred under
+  the shifted climate. Real observed variability is preserved exactly -- the
+  sequence of wet and dry months, their persistence, and crucially the
+  correlation between regions -- and only the climate baseline moves.
+
+  Anomalies are then re-measured against the UNSHIFTED historical climatology.
+  That is the whole point: risk is defined relative to what farms, crop
+  varieties and irrigation infrastructure are currently adapted to. A future
+  where every August is 3 C hotter should read as elevated risk, not normalize
+  away into "that is simply what August is now".
+
+TWO LIMITS THAT MATTER, both consequences of delta-change:
+
+  - Only the MEAN shifts. Real climate change also widens variance and changes
+    the shape of extremes; this cannot represent that, so it will understate
+    tail risk.
+  - Vegetation is not projected. CMIP6 supplies temperature and precipitation,
+    not NDVI, and Phase 4 measured that weather does not predict NDVI anomalies
+    here anyway (R^2 -0.05 vs climatology). z_ndvi is therefore held at its
+    observed value, which understates drought slightly, since a hotter drier
+    climate would depress vegetation further.
+
+  Soil moisture IS projected, because it carries most of the drought signal and
+  holding it fixed would neuter the entire exercise. It is transferred through
+  a first-order empirical response fitted on the panel -- see SOIL_RESPONSE.
+"""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pandas as pd
+
+from dataset import ARTIFACTS_DIR, add_hazards, add_structural_exposure, build_panel, climatology_stats
+
+PROJECTIONS_PATH = ARTIFACTS_DIR / "projections" / "cmip6_deltas.json"
+
+# Fitted on the 1822-month panel: z_soil ~ b_rain*z_rain + b_temp*z_temp,
+# R^2 = 0.50. Signs are the physical expectation -- rain wets the soil, heat
+# dries it -- and the magnitudes say soil-moisture anomalies track precipitation
+# anomalies far more strongly than temperature, which is what a soil-water
+# balance would predict.
+#
+# This is a first-order empirical transfer, NOT a land-surface model. It carries
+# no soil type, no rooting depth, no irrigation, and no memory of last month's
+# moisture. It is used only to move soil moisture in response to a projected
+# climate shift; observed soil moisture is never touched by it.
+SOIL_RESPONSE = {"z_rain": 0.623, "z_temp": -0.124, "r_squared": 0.498}
+
+
+def load_deltas() -> dict:
+    if not PROJECTIONS_PATH.exists():
+        raise FileNotFoundError(
+            f"{PROJECTIONS_PATH} not found — run `python build_projections.py` first."
+        )
+    return json.loads(PROJECTIONS_PATH.read_text(encoding="utf-8"))
+
+
+def project_panel(
+    panel: pd.DataFrame,
+    deltas: dict,
+    scenario: str,
+    horizon: str,
+) -> pd.DataFrame:
+    """Re-scores every observed region-month under the given scenario/horizon.
+
+    Returns a panel of the same shape with shifted climate variables, shifted
+    anomalies, and recomputed hazards and risk scores. Regions with no CMIP6
+    deltas are returned unchanged rather than dropped, so the portfolio stays
+    whole and a missing projection is visible as "no change" rather than as a
+    missing region.
+    """
+    stats = climatology_stats().set_index(["region_id", "month"])
+    projected = panel.copy()
+
+    temperature_shift = np.zeros(len(projected))
+    rainfall_multiplier = np.ones(len(projected))
+
+    region_deltas = deltas["deltas"]
+    for position, row in enumerate(projected.itertuples()):
+        horizons = region_deltas.get(row.region_id, {}).get(scenario, {})
+        values = horizons.get(horizon)
+        if not values:
+            continue
+        month = str(row.month)
+        temperature_shift[position] = values["temperatureDeltaC"].get(month, 0.0)
+        rainfall_multiplier[position] = values["rainfallRatio"].get(month, 1.0)
+
+    projected["temperature_c"] = projected["temperature_c"] + temperature_shift
+    projected["rainfall_mm"] = projected["rainfall_mm"] * rainfall_multiplier
+
+    # Re-standardize against the UNSHIFTED baseline climatology.
+    keys = list(zip(projected["region_id"], projected["month"]))
+    sigma_temp = stats.loc[keys, "sigma_temp"].to_numpy()
+    sigma_rain = stats.loc[keys, "sigma_rain"].to_numpy()
+    mean_temp = stats.loc[keys, "mean_temp"].to_numpy()
+    mean_rain = stats.loc[keys, "mean_rain"].to_numpy()
+
+    z_temp_before = projected["z_temp"].to_numpy()
+    z_rain_before = projected["z_rain"].to_numpy()
+
+    projected["z_temp"] = (projected["temperature_c"].to_numpy() - mean_temp) / sigma_temp
+    projected["z_rain"] = (projected["rainfall_mm"].to_numpy() - mean_rain) / sigma_rain
+
+    # Soil moisture follows the shift in rainfall and temperature.
+    projected["z_soil"] = (
+        projected["z_soil"].to_numpy()
+        + SOIL_RESPONSE["z_rain"] * (projected["z_rain"].to_numpy() - z_rain_before)
+        + SOIL_RESPONSE["z_temp"] * (projected["z_temp"].to_numpy() - z_temp_before)
+    )
+    # Keep the reported percentage consistent with the shifted anomaly, so the
+    # dashboard and the index can never disagree about how wet the soil is.
+    sigma_soil = stats.loc[keys, "sigma_soil"].to_numpy()
+    mean_soil = stats.loc[keys, "mean_soil"].to_numpy()
+    projected["soil_moisture_pct"] = np.clip(projected["z_soil"] * sigma_soil + mean_soil, 0, 100)
+
+    # structural_exposure is recomputed rather than carried over: it ranks
+    # region-months by climatological dryness, and the climatology has moved.
+    projected = projected.drop(columns=["structural_exposure"], errors="ignore")
+    return add_hazards(add_structural_exposure(projected))
+
+
+def annual_peak_risk(panel: pd.DataFrame) -> pd.DataFrame:
+    """Highest risk score each region reached in each year."""
+    return panel.groupby(["region_id", "year"])["risk_score"].max().reset_index(name="peak_risk")
+
+
+def annual_mean_risk(panel: pd.DataFrame) -> pd.DataFrame:
+    """Mean risk score across each region-year — the driver for credit risk.
+
+    Annual PEAK was tried first and is the wrong choice here, for a measurable
+    reason: every one of these regions reaches roughly 80 in some summer month,
+    so peak risk spans just 3.4 points across the whole portfolio (standard
+    deviation 1.19). It saturates, and a saturated driver cannot tell a
+    chronically stressed region from a mildly stressed one -- feeding it through
+    the PD mapping collapsed default probabilities into a 1.92-2.25% band and
+    threw away the discrimination the climate index actually has.
+
+    The annual mean spans 6.0 points (standard deviation 2.50) and keeps real
+    year-to-year variability (6.4 within-region). It is also the better story:
+    a farm's ability to service debt responds to the season-long burden of
+    stress, not to whether one August was extreme.
+
+    Peak is still the right notion for INSURANCE, where a single catastrophic
+    month triggers a payout -- which is why the premium path keys off level-5
+    months instead. Different financial products, different triggers.
+    """
+    return panel.groupby(["region_id", "year"])["risk_score"].mean().reset_index(name="peak_risk")
+
+
+def scenario_summary(region_ids: list[str] | None = None) -> dict:
+    """Baseline plus every scenario/horizon combination, as mean annual peak
+    risk per region — the input the Monte Carlo shifts its marginals by."""
+    deltas = load_deltas()
+    panel = build_panel()
+    if region_ids:
+        panel = panel[panel.region_id.isin(region_ids)]
+
+    baseline = annual_peak_risk(panel).groupby("region_id")["peak_risk"].mean()
+    summary = {"baseline": {region: round(float(value), 2) for region, value in baseline.items()}}
+
+    for scenario in deltas["scenarios"]:
+        for horizon in deltas["horizons"]:
+            projected = project_panel(panel, deltas, scenario, horizon)
+            peaks = annual_peak_risk(projected).groupby("region_id")["peak_risk"].mean()
+            summary[f"{scenario}|{horizon}"] = {
+                region: round(float(value), 2) for region, value in peaks.items()
+            }
+
+    return {
+        "model": deltas["model"],
+        "method": deltas["method"],
+        "baselinePeriod": deltas["baselinePeriod"],
+        "horizons": deltas["horizons"],
+        "caveats": deltas["caveats"]
+        + [
+            "Anomalies are re-measured against the present-day climatology, so a warmer "
+            "baseline reads as elevated risk rather than being normalized away.",
+            "Vegetation (NDVI) is not projected; CMIP6 supplies no vegetation variable and "
+            "weather was measured not to predict NDVI anomalies in this dataset.",
+            f"Soil moisture is projected through a first-order empirical response "
+            f"(R^2 {SOIL_RESPONSE['r_squared']:.2f}), not a land-surface model.",
+            "Emissions pathways barely diverge before ~2040, and this is a SINGLE model run, so the 2030 ordering between SSP2-4.5 and SSP5-8.5 is dominated by the model's internal variability rather than by emissions — SSP2-4.5 shows the larger 2030 loss here. Only the 2050 gap (SSP5-8.5 clearly worse) reflects the scenarios themselves. Separating them properly at 2030 needs a multi-model ensemble.",
+        ],
+        "meanAnnualPeakRisk": summary,
+    }
+
+
+def monthly_profiles(region_ids: list[str]) -> dict:
+    """Mean risk score by calendar month, per region, for every scenario.
+
+    Twelve points per series, which is what the dashboard's scenario chart
+    plots. Averaging over the years within each window is deliberate: a single
+    projected year is weather, and the chart is meant to show the seasonal
+    SHAPE of risk under each pathway -- where in the year the stress lands, and
+    how much the pathways diverge -- not a forecast for a particular month.
+    """
+    deltas = load_deltas()
+    panel = build_panel()
+    panel = panel[panel.region_id.isin(region_ids)]
+
+    # Exposure weights for the portfolio-level aggregate. A plain average across
+    # regions would let a small book swing the portfolio line as hard as a large
+    # one, which is not what a lender looking at total exposure is asking.
+    try:
+        from portfolio import load_portfolio
+
+        weights = {r.region_id: r.exposure_try for r in load_portfolio(panel)}
+    except Exception:  # noqa: BLE001 - the chart is still useful without the DB
+        weights = {region: 1.0 for region in region_ids}
+    total_weight = sum(weights.get(region, 0.0) for region in region_ids) or 1.0
+
+    def profile(frame: pd.DataFrame) -> dict[str, dict[int, float]]:
+        grouped = frame.groupby(["region_id", "month"])["risk_score"].mean()
+        by_region = {
+            region: {int(month): round(float(value), 1) for (r, month), value in grouped.items() if r == region}
+            for region in region_ids
+        }
+        by_region["portfolio"] = {
+            month: round(
+                sum(by_region[region].get(month, 0.0) * weights.get(region, 0.0) for region in region_ids)
+                / total_weight,
+                1,
+            )
+            for month in range(1, 13)
+        }
+        return by_region
+
+    series = {"baseline": profile(panel)}
+    for scenario in deltas["scenarios"]:
+        for horizon in deltas["horizons"]:
+            series[f"{scenario}|{horizon}"] = profile(project_panel(panel, deltas, scenario, horizon))
+
+    return {
+        "model": deltas["model"],
+        "method": deltas["method"],
+        "baselinePeriod": deltas["baselinePeriod"],
+        "horizons": deltas["horizons"],
+        "caveats": scenario_summary(region_ids)["caveats"],
+        "series": series,
+    }
+
+
+if __name__ == "__main__":
+    import sys
+
+    if sys.platform == "win32":
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    from ingest.regions import REGIONS
+
+    region_ids = [r.id for r in REGIONS]
+    profiles = monthly_profiles(region_ids)
+    path = ARTIFACTS_DIR / "scenario-projections.json"
+    path.write_text(json.dumps(profiles, indent=2), encoding="utf-8")
+    print(f"Wrote {path}\n")
+
+    result = scenario_summary(region_ids)
+    baseline = result["meanAnnualPeakRisk"]["baseline"]
+
+    print(f"Mean annual peak risk score, {result['model']}, {result['method']}\n")
+    header = f"{'region':34s} {'baseline':>9s}"
+    combos = [k for k in result["meanAnnualPeakRisk"] if k != "baseline"]
+    for combo in combos:
+        header += f" {combo.replace('ssp', '').replace('_', '.'):>14s}"
+    print(header)
+
+    for region in baseline:
+        line = f"{region:34s} {baseline[region]:9.1f}"
+        for combo in combos:
+            value = result["meanAnnualPeakRisk"][combo].get(region, float("nan"))
+            line += f" {value:9.1f} ({value - baseline[region]:+.1f})"
+        print(line)
