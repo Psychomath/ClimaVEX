@@ -264,8 +264,26 @@ def load_soil_profiles() -> dict[str, dict]:
     return json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
 
 
+# DISABLED 2026-09-28 -- a real bug, not a tuning choice. Saxton-Rawls wilting
+# points from a 250m SoilGrids point (0.19-0.28 m3/m3 here) are on a different
+# scale from ERA5's swvl1, which is H-TESSEL model state over a ~31km cell with
+# ECMWF's OWN soil texture. Pairing them clamped 43% of all region-months to
+# exactly 0% soil moisture (7% under the flat constant) -- Ordu and Samsun, the
+# wettest regions in the set, read 0% in every one of 103 months -- and
+# produced test-year anomalies up to 19.9 sigma against a training max of 2.4.
+# The "+0.437" skill the change reported came from the persistence baseline
+# degrading faster than the model did (correlation fell 0.30 -> 0.19).
+# A consistent per-region scale needs ERA5's own soil type (`slt`) and
+# H-TESSEL's per-texture parameters, not an external texture map. Until then
+# every region uses the flat constant, the last validated behaviour. The
+# fetched profiles stay in soil_profiles.json as real data for that follow-up.
+USE_SOILGRIDS_PROFILES = False
+
+
 def wilting_point_and_field_capacity(region_id: str, profiles: dict[str, dict] | None = None) -> tuple[float, float]:
     """Convenience lookup for callers that just want the two numbers."""
+    if not USE_SOILGRIDS_PROFILES:
+        return FALLBACK_WILTING_POINT_M3M3, FALLBACK_FIELD_CAPACITY_M3M3
     profiles = profiles if profiles is not None else load_soil_profiles()
     entry = profiles.get(region_id)
     if entry is None:

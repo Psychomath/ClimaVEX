@@ -1,23 +1,23 @@
 {
-  "generatedAt": "2026-08-18T19:17:31.046208+00:00",
+  "generatedAt": "2026-09-28T11:45:22.858360+00:00",
   "hitPercentileThreshold": 85.0,
   "chanceLevel": 0.15,
-  "overallHitRate": 0.4864864864864865,
-  "totalHits": 18,
+  "overallHitRate": 0.43243243243243246,
+  "totalHits": 16,
   "totalChecked": 37,
   "skill": {
-    "observedHitRate": 0.4864864864864865,
+    "observedHitRate": 0.43243243243243246,
     "checks": 37,
     "permutations": 10000,
     "unconditional": {
-      "nullMeanHitRate": 0.14699459459459457,
+      "nullMeanHitRate": 0.1468081081081081,
       "nullP95HitRate": 0.24324324324324326,
       "pValue": 9.999000099990002e-05,
       "significant": true
     },
     "seasonMatched": {
-      "nullMeanHitRate": 0.16085405405405404,
-      "nullP95HitRate": 0.2702702702702703,
+      "nullMeanHitRate": 0.15513783783783786,
+      "nullP95HitRate": 0.24324324324324326,
       "pValue": 9.999000099990002e-05,
       "significant": true
     }
@@ -34,9 +34,9 @@
       "hazard": "drought_index",
       "description": "Turkey's driest year in decades. The Konya closed basin was worst affected; reservoir levels and groundwater fell sharply and Lake Tuz retreated severely.",
       "approximateLocation": false,
-      "hits": 6,
+      "hits": 4,
       "checked": 15,
-      "hitRate": 0.4,
+      "hitRate": 0.26666666666666666,
       "detail": [
         {
           "region": "konya-wheat-district",
@@ -87,8 +87,8 @@
           "region": "karaman-mustafa-demir-wheat",
           "year": 2020,
           "month": 10,
-          "value": 20.8,
-          "percentile": 58.6,
+          "value": 56.4,
+          "percentile": 84.8,
           "hit": false,
           "status": "miss"
         },
@@ -106,16 +106,16 @@
           "year": 2020,
           "month": 12,
           "value": 52.1,
-          "percentile": 86.9,
-          "hit": true,
-          "status": "hit"
+          "percentile": 79.8,
+          "hit": false,
+          "status": "miss"
         },
         {
           "region": "karaman-mustafa-demir-wheat",
           "year": 2021,
           "month": 1,
-          "value": 11.5,
-          "percentile": 53.5,
+          "value": 11.3,
+          "percentile": 50.5,
           "hit": false,
           "status": "miss"
         },
@@ -124,7 +124,7 @@
           "year": 2021,
           "month": 2,
           "value": 36.4,
-          "percentile": 78.8,
+          "percentile": 68.7,
           "hit": false,
           "status": "miss"
         },
@@ -132,8 +132,8 @@
           "region": "central-anatolia-mixed-portfolio",
           "year": 2020,
           "month": 10,
-          "value": 44.1,
-          "percentile": 83.3,
+          "value": 67.6,
+          "percentile": 84.3,
           "hit": false,
           "status": "miss"
         },
@@ -141,8 +141,8 @@
           "region": "central-anatolia-mixed-portfolio",
           "year": 2020,
           "month": 11,
-          "value": 40.2,
-          "percentile": 79.4,
+          "value": 17.3,
+          "percentile": 57.8,
           "hit": false,
           "status": "miss"
         },
@@ -151,7 +151,7 @@
           "year": 2020,
           "month": 12,
           "value": 82.7,
-          "percentile": 97.1,
+          "percentile": 96.1,
           "hit": true,
           "status": "hit"
         },
@@ -159,17 +159,17 @@
           "region": "central-anatolia-mixed-portfolio",
           "year": 2021,
           "month": 1,
-          "value": 66.6,
-          "percentile": 93.1,
-          "hit": true,
-          "status": "hit"
+          "value": 66.7,
+          "percentile": 83.3,
+          "hit": false,
+          "status": "miss"
         },
         {
           "region": "central-anatolia-mixed-portfolio",
           "year": 2021,
           "month": 2,
-          "value": 75.0,
-          "percentile": 94.1,
+          "value": 74.9,
+          "percentile": 92.2,
           "hit": true,
           "status": "hit"
         }

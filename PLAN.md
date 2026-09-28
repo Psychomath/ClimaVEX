@@ -18,7 +18,7 @@ that before doing new work, don't just skim this summary.
 | 1 — MVP UI | ✅ Done |
 | 2 — Backend & data model | ✅ Done |
 | 3 — Data ingestion (Sentinel-2, ERA5, MODIS, CMIP6, Airflow) | ✅ Done |
-| 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG. NDVI cloud/water masking fixed and measured 2026-08-18. Real per-region soil normalization live for 13/18 regions as of 2026-08-19 (see Phase 4's Known Limits) — event backtest now 18/37 (49%), up from 16/37 pre-fix. |
+| 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG. NDVI cloud/water masking fixed and measured 2026-08-18. Per-region SoilGrids soil normalization (2026-08-19) found to be a bug and **reverted 2026-09-28** — see "Soil-normalization bug" below. Current: XGBoost R² vs persistence +0.398, event backtest 16/37 (43%), p=0.0001. |
 | 5 — Financial integration | ✅ Done — CMIP6 4-model ensemble wired, PD/premium/subsidy anchored to published statistics, correlated Monte Carlo, all surfaced in the app, artifacts current as of the soil-fix rebuild |
 | 6 — Test & validate | 🟨 As far as it goes without real loss data — event backtest carries a permutation skill test (p=0.0001), scenario-path bug found and fixed, 4-model ensemble fixed the 2030 ordering, variance-change measured/bounded. Loss backtest genuinely BLOCKED (no data exists, not an engineering gap) |
 | 7 — Pilot & packaging | 🟨 AI-engineering slice done — `ml-service` + Airflow DAG dockerized, real bugs fixed (see below) and verified with a clean `--no-cache` build + import smoke test. Deployment-target decision and pilot scope are not this role's job — see scope note in Phase 6 |
@@ -41,6 +41,27 @@ smoke test inside the built container:**
    satisfied by PyPI's default CUDA build across two indexes, which is not something to
    leave to chance for a multi-GB image-size difference.
 
+**Soil-normalization bug, found and reverted 2026-09-28.** The 2026-08-19 "real
+per-region soil normalization" (SoilGrids + Saxton-Rawls) was wrong, and its reported
+improvement was an artefact. Saxton-Rawls wilting points from a 250m SoilGrids point
+(0.19-0.28 m³/m³) are on a different scale from ERA5's swvl1, which is H-TESSEL model
+state over a ~31km cell with ECMWF's own soil texture. The pairing clamped **43% of all
+region-months to exactly 0% soil moisture** (7% under the flat constant) — Ordu and
+Samsun, the wettest regions in the set, read 0% in all 103 months — and produced
+test-year z_soil anomalies up to **19.9σ** against a training max of 2.4σ. The
+"+0.437 vs persistence" came from the persistence baseline degrading faster than the
+model: correlation actually fell 0.30 → 0.19 and skill vs climatology +0.09 → +0.05.
+Fix: `USE_SOILGRIDS_PROFILES = False` in `ingest/soil_properties.py` (flat constant for
+every region, the last validated behaviour), ERA5 history restored from `7062f61^` —
+verified as the genuine flat-constant output (temp/rain identical for all 18 regions,
+soil identical for the 5 never-SoilGrids regions, and the 13 others agree to ≤0.07
+points after inverting the normalization) — and the full Phase 4+5 runbook re-run. The
+rebuilt `training_panel.csv` is byte-identical to the pre-bug panel, and
+scenario/finance/Monte Carlo/event artifacts are identical to `ce44c24` apart from
+timestamps. XGBoost is +0.398 vs persistence (+0.390 before; newer xgboost 3.4.1).
+A consistent per-region scale needs ERA5's own soil type (`slt`) with H-TESSEL's
+per-texture parameters, not an external texture map — open follow-up.
+
 **If you read nothing else about Phase 4, read this.** The Phase 4 rebuild (2026-08-18)
 changed what the model *does*, on the basis of measurements rather than preference:
 
@@ -59,10 +80,9 @@ changed what the model *does*, on the basis of measurements rather than preferen
    5-fold CV shuffled temporally autocorrelated rows, which leaks. Both are fixed; don't
    compare the new numbers to the old one, they measure different things.
 
-**Immediate next step**: none required — all artifacts are current as of this session's
-end. If SoilGrids (ISRIC) is back online, run `python -m ingest.soil_properties` and
-check for `"source": "soilgrids-saxton-rawls"` entries, then redo the Phase 4+5 runbook
-below to pick up real per-region soil normalization.
+**Immediate next step**: none required — all artifacts are current as of 2026-09-28.
+Do NOT re-enable `USE_SOILGRIDS_PROFILES` without first solving the scale mismatch (see
+"Soil-normalization bug" below).
 
 One thing gates real Phase 6 progress and it is not solvable by writing code: no observed
 loss data exists, so nothing financial is validated against outcomes.
@@ -506,7 +526,11 @@ LSTM +0.416, event backtest 16/37 (43%, was 18/37 49%) still significant at p=0.
 against both nulls — no meaningful regression, and the underlying signal is now measurably
 cleaner. `ingest/sentinel2.py` has the full mechanism and citation.
 
-### Soil moisture: real per-region normalization — live for 13 of 18 regions
+### Soil moisture: per-region normalization — REVERTED 2026-09-28 (bug)
+
+**Superseded — read "Soil-normalization bug" in START HERE first.** The write-up below
+is kept as the record of what was tried; its "real improvement" and "expected, not a
+regression" conclusions were wrong.
 `ingest/soil_properties.py` (2026-08-18/19) replaces the flat `WILTING_POINT_M3M3=0.10` /
 `FIELD_CAPACITY_M3M3=0.40` used for every region regardless of soil type with real,
 per-region values: SoilGrids v2.0 (ISRIC, public REST API, no auth) texture (sand/clay/
@@ -788,19 +812,17 @@ other headline numbers on this page are.
 ### Artifacts current as of 2026-08-19 (post-ensemble, post-NDVI-fix, post-soil-fix)
 Re-run three times this session: when Docker/Postgres came back up (ensemble), after the
 NDVI cloud/water-masking fix rebuilt the history and panel, and after real per-region soil
-normalization went live for 13/18 regions. Portfolio credit numbers moved a bit more this
-time — premium rate **6.14%** of sum insured, down from ~8%, and Şanlıurfa's PD rose to
-3.69% while Konya's fell to 1.66% (structural_exposure re-ranked with real soil texture
-instead of one shared constant; PD weighted mean still reproduces the 2.40% anchor exactly,
-by construction). Current VaR99:
+normalization went live for 13/18 regions. **Re-run again 2026-09-28 after reverting the soil-normalization bug** — every artifact
+below is back to the pre-bug values: premium rate **8.06%** of sum insured, PD 1.82%
+(Central Anatolia) to 3.08% (Antalya), 2.40% weighted. Current VaR99:
 
 | Scenario | VaR99 (TRY) | vs baseline |
 |---|---|---|
-| baseline | 3,537,188 | — |
-| SSP2-4.5 2030 | 6,138,423 | +73.5% |
-| SSP2-4.5 2050 | 9,168,827 | +159.2% |
-| SSP5-8.5 2030 | 6,342,781 | +79.3% |
-| SSP5-8.5 2050 | 12,825,098 | +262.6% |
+| baseline | 3,626,331 | — |
+| SSP2-4.5 2030 | 6,415,537 | +76.9% |
+| SSP2-4.5 2050 | 9,485,460 | +161.6% |
+| SSP5-8.5 2030 | 6,592,713 | +81.8% |
+| SSP5-8.5 2050 | 12,661,124 | +249.1% |
 
 (Three earlier, now-stale versions were reported across this session, each superseded by
 a real fix landing: pre-bugfix, post-ensemble, post-NDVI-fix. The story hasn't moved
