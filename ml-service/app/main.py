@@ -243,15 +243,15 @@ def forecast(region_id: str) -> ForecastResponse:
     direction = "drying" if change < -0.15 else "wetting" if change > 0.15 else "stable"
 
     if predicted < -1.0:
-        interpretation = "Soil moisture is forecast well below normal — drought stress likely."
+        interpretation = "Root-zone soil moisture is forecast well below normal — drought stress likely."
     elif predicted < -0.5:
-        interpretation = "Soil moisture is forecast below normal — early drought signal."
+        interpretation = "Root-zone soil moisture is forecast below normal — early drought signal."
     elif predicted > 1.0:
-        interpretation = "Soil moisture is forecast well above normal — saturation and waterlogging risk."
+        interpretation = "Root-zone soil moisture is forecast well above normal — saturation and waterlogging risk."
     elif predicted > 0.5:
-        interpretation = "Soil moisture is forecast above normal."
+        interpretation = "Root-zone soil moisture is forecast above normal."
     else:
-        interpretation = "Soil moisture is forecast close to the seasonal normal."
+        interpretation = "Root-zone soil moisture is forecast close to the seasonal normal."
 
     metrics = get_metrics()
     test_scores = metrics.get("test", {})

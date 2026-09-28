@@ -39,11 +39,11 @@ import torch.nn as nn
 from dataset import (
     ARTIFACTS_DIR,
     CLIMATOLOGY_REFERENCE_END,
-    CUMULATIVE_FEATURES,
     FORECAST_HORIZON_MONTHS,
+    FORECAST_FEATURES,
+    FORECAST_STATICS,
     FORECAST_TARGET,
     SEQUENCE_LENGTH,
-    WEATHER_FEATURES,
     build_forecast_dataset,
     skill_scores,
     temporal_split,
@@ -135,7 +135,7 @@ def main() -> None:
     print(f"train {len(train_y)} | validation {len(val_y)} | test {len(test_y)}")
     print(f"sequence {tuple(train_x.shape[1:])}, static {train_s.shape[1]}")
 
-    model = DroughtLSTM(len(WEATHER_FEATURES), len(CUMULATIVE_FEATURES))
+    model = DroughtLSTM(len(FORECAST_FEATURES), len(FORECAST_STATICS))
     n_params = sum(p.numel() for p in model.parameters())
     print(f"{n_params} parameters for {len(train_y)} training samples\n")
 
@@ -232,8 +232,8 @@ def main() -> None:
         },
         "sequenceLength": SEQUENCE_LENGTH,
         "horizonMonths": FORECAST_HORIZON_MONTHS,
-        "sequenceFeatures": WEATHER_FEATURES,
-        "staticFeatures": CUMULATIVE_FEATURES,
+        "sequenceFeatures": FORECAST_FEATURES,
+        "staticFeatures": FORECAST_STATICS,
         "numSamples": int(len(data.targets)),
         "numTrainSamples": int(train_mask.sum()),
         "numValidationSamples": int(val_mask.sum()),

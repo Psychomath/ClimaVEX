@@ -142,10 +142,37 @@ CUMULATIVE_FEATURES = [
 # value for a mixed Turkish portfolio; wheat would properly use ~0-5C.
 GROWING_BASE_TEMP_C = 10.0
 
-# The forecast target. See ForecastDataset's docstring for the measurements
-# that led here rather than to the more obvious "forecast the risk level".
-FORECAST_TARGET = "z_soil"
+# The forecast target: ROOT-ZONE soil-moisture anomaly (ERA5 layer 2, 7-28cm,
+# raw m3/m3). See ForecastDataset's docstring for the measurements that led
+# here -- first away from "forecast the risk level", then (2026-09-28) from
+# the 0-7cm surface layer to the root zone (experiments/root_zone_target.py).
+FORECAST_TARGET = "z_sw2"
 FORECAST_HORIZON_MONTHS = 1
+
+# Per-month inputs to the drought forecast. Separate from WEATHER_FEATURES,
+# which experiments/forecast_skill.py still uses to reproduce the tasks that
+# were rejected. Soil enters as raw volumetric water (m3/m3) for both the
+# surface layer and the root zone -- no wilting-point rescale, so no clamp.
+FORECAST_FEATURES = [
+    "rainfall_mm",
+    "temperature_c",
+    "z_rain",
+    "z_temp",
+    "swvl1",
+    "z_sw1",
+    "swvl2",
+    "z_sw2",
+]
+FORECAST_STATICS = [
+    "structural_exposure",
+    "target_month_sin",
+    "target_month_cos",
+    "rain_3mo_total_mm",
+    "rain_6mo_total_mm",
+    "growing_degree_months",
+    "root_soil_3mo_mean_m3m3",
+    "root_soil_6mo_mean_m3m3",
+]
 
 # Climatology reference period: every anomaly is measured against months
 # BEFORE this date. Set to the training cutoff so no validation or test month
@@ -163,6 +190,9 @@ FLOOD_MAGNITUDE_REFERENCE_MM = 150.0
 # August). Without it, a 2mm month against a 0.1mm sigma becomes a +19 sigma
 # "extreme flood" -- a real artifact this floor was added to kill.
 MIN_SIGMA = {"rain": 8.0, "soil": 2.0, "temp": 0.5, "ndvi": 0.015}
+# The same 2.0-point soil guard expressed in raw m3/m3 (2% of the 0.10-0.40
+# flat scale), for the raw ERA5 soil layers -- not a separately tuned value.
+MIN_SIGMA["sw1"] = MIN_SIGMA["sw2"] = MIN_SIGMA["soil"] / 100 * 0.30
 
 
 @dataclass(frozen=True)
@@ -211,13 +241,18 @@ def load_panel() -> pd.DataFrame:
     invented vegetation readings into a training set."""
     ndvi_history = json.loads((HISTORY_DIR / "sentinel2_ndvi.json").read_text(encoding="utf-8"))
     weather_history = json.loads((HISTORY_DIR / "era5_monthly.json").read_text(encoding="utf-8"))
+    # Raw ERA5 soil water per layer (ingest/era5_soil_layers.py) -- the drought
+    # forecast's target and soil inputs. Same product and boxes as era5_monthly.
+    layer_history = json.loads((HISTORY_DIR / "era5_soil_layers.json").read_text(encoding="utf-8"))
 
     rows = []
     for region_id, ndvi_months in ndvi_history.items():
         weather_by_month = {(w["year"], w["month"]): w for w in weather_history.get(region_id, [])}
+        layers_by_month = {(s["year"], s["month"]): s for s in layer_history.get(region_id, [])}
         for entry in ndvi_months:
             weather = weather_by_month.get((entry["year"], entry["month"]))
-            if weather is None:
+            layers = layers_by_month.get((entry["year"], entry["month"]))
+            if weather is None or layers is None:
                 continue
             rows.append(
                 {
@@ -228,6 +263,8 @@ def load_panel() -> pd.DataFrame:
                     "rainfall_mm": weather["rainfallMm"],
                     "temperature_c": weather["temperatureC"],
                     "soil_moisture_pct": weather["soilMoisturePct"],
+                    "swvl1": layers["swvl1"],
+                    "swvl2": layers["swvl2"],
                 }
             )
 
@@ -269,6 +306,8 @@ def add_anomalies(panel: pd.DataFrame, reference_end: str = CLIMATOLOGY_REFERENC
         ("soil_moisture_pct", "soil"),
         ("temperature_c", "temp"),
         ("vegetation_index", "ndvi"),
+        ("swvl1", "sw1"),
+        ("swvl2", "sw2"),
     ]:
         # ddof=0: we are describing the observed reference window, not
         # inferring a population sigma from a sample of 6.
@@ -476,8 +515,19 @@ class ForecastDataset:
 
     So this is the task, and the honest statement of what it is: agricultural
     drought builds slowly and is therefore forecastable, while heat waves and
-    rainfall are not. Skill is gone by a 2-month horizon (R^2 vs climatology
-    -0.01), which is reported rather than hidden.
+    rainfall are not.
+
+    WHICH LAYER (2026-09-28, experiments/root_zone_target.py). The first
+    version forecast the 0-7cm surface layer, which answers to next month's
+    rain and so carries little memory (+0.31): test skill vs climatology only
+    +0.10, and none left at 2 months. The ROOT ZONE (ERA5 layer 2, 7-28cm) is
+    where crops draw water and integrates it over longer (+0.52). Chosen on
+    the validation year by a rule fixed beforehand, then scored once on test:
+    vs climatology +0.22, correlation +0.46, and still +0.07 at 2 months. Its
+    skill vs persistence is lower (+0.27 vs +0.40) because persistence is
+    itself a much better forecast for a slower variable -- the model still
+    beats it. Soil enters as raw m3/m3, so the 0.10 wilting-point clamp that
+    zeroed 7% of surface readings no longer touches the target.
 
     Both baselines are carried through the whole pipeline because beating only
     one of them proves nothing: CLIMATOLOGY (predict the seasonal normal) and
@@ -486,10 +536,10 @@ class ForecastDataset:
     "obviously it just predicts the last value" objection points at.
     """
 
-    sequences: np.ndarray  # (n, SEQUENCE_LENGTH, len(WEATHER_FEATURES))
-    statics: np.ndarray  # (n, len(CUMULATIVE_FEATURES))
-    targets: np.ndarray  # (n,) z_soil at the target month
-    persistence: np.ndarray  # (n,) z_soil at the last OBSERVED month
+    sequences: np.ndarray  # (n, SEQUENCE_LENGTH, len(FORECAST_FEATURES))
+    statics: np.ndarray  # (n, len(FORECAST_STATICS))
+    targets: np.ndarray  # (n,) FORECAST_TARGET at the target month
+    persistence: np.ndarray  # (n,) FORECAST_TARGET at the last OBSERVED month
     meta: pd.DataFrame
     panel: pd.DataFrame
 
@@ -503,8 +553,8 @@ class ForecastDataset:
         for lag in range(SEQUENCE_LENGTH, 0, -1):
             # t_minus_1 is the most recent OBSERVED month; the target month
             # itself is never in the features.
-            names += [f"{feature}__t_minus_{lag}" for feature in WEATHER_FEATURES]
-        return names + CUMULATIVE_FEATURES
+            names += [f"{feature}__t_minus_{lag}" for feature in FORECAST_FEATURES]
+        return names + FORECAST_STATICS
 
 
 def build_forecast_dataset(
@@ -523,12 +573,12 @@ def build_forecast_dataset(
 
     for region_id, group in panel.groupby("region_id"):
         group = group.sort_values("month_index").reset_index(drop=True)
-        weather = group[WEATHER_FEATURES].to_numpy(dtype=np.float32)
+        weather = group[FORECAST_FEATURES].to_numpy(dtype=np.float32)
         month_index = group["month_index"].to_numpy()
         values = group[target].to_numpy(dtype=np.float64)
         rain = group["rainfall_mm"].to_numpy()
         temp = group["temperature_c"].to_numpy()
-        soil = group["soil_moisture_pct"].to_numpy()
+        soil = group["swvl2"].to_numpy()  # root zone, the forecast target's layer
 
         for end in range(SEQUENCE_LENGTH - 1, len(group) - horizon):
             start = end - SEQUENCE_LENGTH + 1
@@ -692,9 +742,9 @@ def latest_forecast_windows(panel: pd.DataFrame | None = None) -> tuple[np.ndarr
 
         rain = window["rainfall_mm"].to_numpy()
         temp = window["temperature_c"].to_numpy()
-        soil = window["soil_moisture_pct"].to_numpy()
+        soil = window["swvl2"].to_numpy()
 
-        features = list(window[WEATHER_FEATURES].to_numpy(dtype=np.float32).ravel()) + [
+        features = list(window[FORECAST_FEATURES].to_numpy(dtype=np.float32).ravel()) + [
             structural,
             np.sin(2 * np.pi * target_month / 12),
             np.cos(2 * np.pi * target_month / 12),
@@ -713,7 +763,7 @@ def latest_forecast_windows(panel: pd.DataFrame | None = None) -> tuple[np.ndarr
                 "targetMonth": target_month,
                 "lastObservedYear": int(last["year"]),
                 "lastObservedMonth": int(last["month"]),
-                "currentSoilAnomaly": float(last["z_soil"]),
+                "currentSoilAnomaly": float(last[FORECAST_TARGET]),
                 "currentRiskScore": float(last["risk_score"]),
                 "currentRiskLevel": int(last["risk_level"]),
             }

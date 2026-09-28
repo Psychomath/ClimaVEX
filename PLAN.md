@@ -18,7 +18,7 @@ that before doing new work, don't just skim this summary.
 | 1 — MVP UI | ✅ Done |
 | 2 — Backend & data model | ✅ Done |
 | 3 — Data ingestion (Sentinel-2, ERA5, MODIS, CMIP6, Airflow) | ✅ Done |
-| 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG. NDVI cloud/water masking fixed and measured 2026-08-18. Per-region SoilGrids soil normalization (2026-08-19) found to be a bug and **reverted 2026-09-28** — see "Soil-normalization bug" below. Current: XGBoost R² vs persistence +0.398, event backtest 16/37 (43%), p=0.0001. |
+| 4 — AI risk modeling | ✅ Done — 18 regions × 8.5 years of real data, deterministic risk index wired into the live app, XGBoost + LSTM drought forecast with SHAP, event backtest, weekly retraining DAG. NDVI cloud/water masking fixed and measured 2026-08-18. Per-region SoilGrids soil normalization (2026-08-19) found to be a bug and **reverted 2026-09-28** — see "Soil-normalization bug" below. Forecast target moved to the **root zone (7–28 cm)** 2026-09-28 — see "Root-zone forecast target" below: XGBoost R² vs climatology +0.215 (was +0.102), vs persistence +0.267, correlation +0.458. Event backtest 16/37 (43%), p=0.0001. |
 | 5 — Financial integration | ✅ Done — CMIP6 4-model ensemble wired, PD/premium/subsidy anchored to published statistics, correlated Monte Carlo, all surfaced in the app, artifacts current as of the soil-fix rebuild |
 | 6 — Test & validate | 🟨 As far as it goes without real loss data — event backtest carries a permutation skill test (p=0.0001), scenario-path bug found and fixed, 4-model ensemble fixed the 2030 ordering, variance-change measured/bounded. Loss backtest genuinely BLOCKED (no data exists, not an engineering gap) |
 | 7 — Pilot & packaging | 🟨 AI-engineering slice done — `ml-service` + Airflow DAG dockerized, real bugs fixed (see below) and verified with a clean `--no-cache` build + import smoke test. Deployment-target decision and pilot scope are not this role's job — see scope note in Phase 6 |
@@ -40,6 +40,33 @@ smoke test inside the built container:**
    exact `+cpu` local version identifier, not just `2.13.0` — an unqualified pin can be
    satisfied by PyPI's default CUDA build across two indexes, which is not something to
    leave to chance for a multi-GB image-size difference.
+
+**Root-zone forecast target (2026-09-28).** The deployed forecast predicted the
+0-7cm surface layer, whose skill vs climatology was small (+0.10 on test, none at 2
+months) for a physical reason: 0-7cm answers to next month's rain. New:
+`ingest/era5_soil_layers.py` pulls raw ERA5 swvl1/2/3 (m³/m³, no rescale, no clamp —
+same product and boxes as `era5_monthly.json`, and it refuses to write unless its layer
+1 reproduces that file; max diff 0.05 points over 1854 region-months).
+`experiments/root_zone_target.py` compared 4 targets with a selection rule fixed before
+any result: pick on the validation year by skill vs climatology (persistence must also
+be beaten), score the test year once. Lag-1 memory: surface +0.31, root zone +0.52.
+
+| Test year | 0-7cm (old) | 7-28cm root zone (deployed) |
+|---|---|---|
+| R² vs climatology | +0.105 | **+0.215** |
+| correlation | +0.315 | **+0.458** |
+| R² vs persistence | +0.399 | +0.267 |
+| at 2 months, vs climatology | none | +0.072 |
+
+Expanding-window CV agrees (mean vs climatology +0.235, every fold positive), so it is
+not a lucky test year. Skill vs persistence falls because persistence is a much better
+forecast of a slower variable, not because the model got worse. The LSTM now scores
++0.330 vs persistence on test (+0.063 over XGBoost), but XGBoost stays deployed: that
+decision was made before seeing the test result, switching on a test score would leak
+it into model selection, and the LSTM's hyperparameters were searched on the old target.
+Revisit on the next validation cycle. The risk index is untouched (it still uses
+`soil_moisture_pct`; every pre-existing panel column is identical). `build_history.py`
+now also runs the soil-layer fetch, so the weekly DAG keeps it current.
 
 **Soil-normalization bug, found and reverted 2026-09-28.** The 2026-08-19 "real
 per-region soil normalization" (SoilGrids + Saxton-Rawls) was wrong, and its reported

@@ -21,9 +21,11 @@ Three things, deliberately kept separate, because they carry different confidenc
   climate-stress index computed arithmetically from real Sentinel-2 NDVI and
   ERA5 reanalysis, scored against each region's own climatology. No model in
   the path, fully auditable. Built from 18 Turkish regions × 8.5 years.
-- **The ML model forecasts next month's soil-moisture anomaly** — agricultural
-  drought early warning — with exact TreeSHAP explanations per prediction. It
-  beats a persistence baseline by R² +0.39 on a held-out year.
+- **The ML model forecasts next month's root-zone (7–28 cm) soil-moisture
+  anomaly** — agricultural drought early warning — with exact TreeSHAP
+  explanations per prediction. On a held-out year it beats the seasonal normal
+  by R² +0.22 (correlation 0.46) and "next month = this month" by +0.27, and
+  keeps some skill two months out.
 - **The financial layer is anchored, not fitted.** There are no observed
   defaults or claims for this portfolio, so published statistics set the
   *level* (agricultural NPL, TARSİM subsidy rates) and the climate index only

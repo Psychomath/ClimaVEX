@@ -46,7 +46,7 @@ export default async function ModelTrainingPage() {
       <div>
         <h1 className="text-xl font-semibold text-ink">Model training</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Drought forecast — one-month-ahead soil-moisture anomaly. Trained {formatDateTime(xgboost.trainedAt)}.
+          Drought forecast — one-month-ahead root-zone (7–28 cm) soil-moisture anomaly. Trained {formatDateTime(xgboost.trainedAt)}.
         </p>
       </div>
 
@@ -101,7 +101,7 @@ export default async function ModelTrainingPage() {
         <StatCard
           label="Features"
           value={String(xgboost.features?.length ?? 0)}
-          hint={`${xgboost.sequenceLength} months of weather + cumulative agronomic totals`}
+          hint={`${xgboost.sequenceLength} months of weather and soil water + cumulative agronomic totals`}
           icon={<Cpu size={15} />}
         />
       </div>
@@ -130,8 +130,10 @@ export default async function ModelTrainingPage() {
         <p className="mt-4 text-xs text-ink-muted">
           Both baselines are reported because beating only one proves nothing. Soil moisture is
           autocorrelated, so a model that beats climatology but not persistence has only rediscovered
-          that fact. Skill is real at a one-month horizon and gone by two — see{" "}
-          <code className="rounded bg-page px-1 py-0.5">experiments/forecast_skill.py</code>.
+          that fact. The target is the root zone (7–28 cm), where crops draw water: it carries more
+          memory than the 0–7 cm surface layer, which roughly doubled skill over climatology and leaves
+          some skill at two months — see{" "}
+          <code className="rounded bg-page px-1 py-0.5">experiments/root_zone_target.py</code>.
         </p>
       </Card>
 
@@ -165,9 +167,11 @@ export default async function ModelTrainingPage() {
             <p className="text-xs text-ink-secondary">
               Difference: <strong className="tabular-nums">{signed(lstm.comparisonWithXgboost.delta)}</strong>.
               The LSTM has {lstm.architecture?.parameters.toLocaleString()} parameters against{" "}
-              {lstm.numTrainSamples} training samples and does not meaningfully beat the tree model, so
-              the deployed forecast uses XGBoost — it trains in seconds and its TreeSHAP attributions are
-              exact. The sequence model was built to answer this question rather than to assume it.
+              {lstm.numTrainSamples} training samples.{" "}
+              {lstm.comparisonWithXgboost.delta > 0.03
+                ? "On this test year it scores higher than the tree model. The deployed forecast still uses XGBoost: that choice was made before this result was seen, and switching on a test-set score would leak the test year into model selection. XGBoost's TreeSHAP attributions are also exact, which a lending report needs. Whether to switch belongs to the next validation cycle."
+                : "It does not meaningfully beat the tree model, so the deployed forecast uses XGBoost — it trains in seconds and its TreeSHAP attributions are exact."}{" "}
+              The sequence model was built to answer this question rather than to assume it.
             </p>
           </div>
         </Card>

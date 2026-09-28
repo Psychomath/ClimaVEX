@@ -1,7 +1,7 @@
 """XGBoost drought-forecast model with TreeSHAP explanations.
 
-Predicts a region's soil-moisture anomaly one month ahead from the previous six
-months of weather -- agricultural drought early warning. See ForecastDataset in
+Predicts a region's ROOT-ZONE (ERA5 layer 2, 7-28cm) soil-moisture anomaly one
+month ahead from the previous six months of weather and soil water -- agricultural drought early warning. See ForecastDataset in
 dataset.py for the measurements behind that target choice, and
 experiments/forecast_skill.py for the two tasks that were tried first and
 rejected for having no skill.
@@ -80,7 +80,7 @@ def main() -> None:
     splits = temporal_split(data.meta)
 
     print(f"Target: {FORECAST_TARGET} at +{FORECAST_HORIZON_MONTHS} month")
-    print(f"{len(y)} samples, {X.shape[1]} features ({SEQUENCE_LENGTH} months x 6 weather + 8 cumulative)")
+    print(f"{len(y)} samples, {X.shape[1]} features ({SEQUENCE_LENGTH} months x 8 weather/soil + 8 cumulative)")
     print(f"Climatology reference: months before {CLIMATOLOGY_REFERENCE_END}")
     for name, mask in splits.items():
         span = data.meta.loc[mask, "date"]
@@ -149,19 +149,22 @@ def main() -> None:
         "status": "REAL_DATA",
         "task": "drought-forecast",
         "taskDescription": (
-            f"Predict a region's soil-moisture anomaly ({FORECAST_TARGET}, in standard deviations "
+            f"Predict a region's root-zone (7-28cm) soil-moisture anomaly ({FORECAST_TARGET}, in standard deviations "
             f"from that region's seasonal normal) {FORECAST_HORIZON_MONTHS} month ahead, from the "
-            f"previous {SEQUENCE_LENGTH} months of rainfall, temperature and soil moisture."
+            f"previous {SEQUENCE_LENGTH} months of rainfall, temperature and ERA5 soil water (0-7cm and 7-28cm)."
         ),
         "note": (
             "Trained on real Sentinel-2 NDVI + ERA5 reanalysis for 18 Turkish regions, "
-            "2018-01 to 2026-07 (1822 region-months). Inputs and target are both real "
+            "2018-01 to 2026-07 (1789 region-months). Inputs and target are both real "
             "measurements -- unlike earlier Phase 4 models, whose target was a formula "
             "computed from their own inputs. Splits are temporal, never random: adjacent "
             "samples share overlapping input windows, so a shuffled split leaks. Anomalies "
             f"use a climatology fitted only to months before {CLIMATOLOGY_REFERENCE_END}, so no "
             "validation or test month helps define the baseline it is judged against. "
-            "Skill is real at 1 month and gone by 2 -- see experiments/forecast_skill.py."
+            "The root zone was chosen over the 0-7cm surface layer on the validation year "
+            "(experiments/root_zone_target.py): it carries more memory, so skill vs climatology "
+            "roughly doubles and some remains at 2 months, while skill vs persistence is lower "
+            "because persistence itself is a stronger baseline for a slower variable."
         ),
         "features": names,
         "sequenceLength": SEQUENCE_LENGTH,

@@ -33,6 +33,12 @@ function describeFeature(feature: string): string {
     growing_degree_months: "Accumulated growing heat",
     soil_3mo_mean_pct: "Soil moisture, 3-month average",
     soil_6mo_mean_pct: "Soil moisture, 6-month average",
+    z_sw1: "Topsoil moisture vs normal",
+    z_sw2: "Root-zone moisture vs normal",
+    swvl1: "Topsoil moisture (0–7 cm)",
+    swvl2: "Root-zone moisture (7–28 cm)",
+    root_soil_3mo_mean_m3m3: "Root-zone moisture, 3-month average",
+    root_soil_6mo_mean_m3m3: "Root-zone moisture, 6-month average",
     target_month_sin: "Season",
     target_month_cos: "Season",
   };
@@ -50,7 +56,7 @@ export function DroughtForecastCard({ forecast }: { forecast: RegionForecast }) 
     <Card>
       <CardHeader
         title="Drought forecast"
-        subtitle={`Soil-moisture anomaly predicted for ${targetMonth}, from the 6 months up to ${MONTHS[forecast.lastObservedMonth - 1]} ${forecast.lastObservedYear}`}
+        subtitle={`Root-zone soil-moisture anomaly predicted for ${targetMonth}, from the 6 months up to ${MONTHS[forecast.lastObservedMonth - 1]} ${forecast.lastObservedYear}`}
       />
 
       <div className="flex flex-wrap items-center gap-x-8 gap-y-4">

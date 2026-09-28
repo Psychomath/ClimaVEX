@@ -52,6 +52,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from ingest.era5 import get_client, request_region_monthly_means
+from ingest.era5_soil_layers import main as fetch_soil_layers
 from ingest.parse_era5 import parse_era5_monthly_means
 from ingest.regions import TRAINING_REGIONS, Region
 from ingest.sentinel2 import get_access_token, get_ndvi_history
@@ -162,6 +163,13 @@ def main() -> None:
     era5 = fetch_era5_history()
     (HISTORY_DIR / "era5_monthly.json").write_text(json.dumps(era5, indent=2), encoding="utf-8")
     print(f"  -> {sum(len(v) for v in era5.values())} region-months in {time.time() - t0:.0f}s\n")
+
+    # Raw soil water per layer -- the drought forecast's target (root zone) and
+    # soil inputs. After era5_monthly.json on purpose: it refuses to write unless
+    # its layer 1 reproduces that file, so the two can never silently diverge.
+    print("=== ERA5 soil layers (drought-forecast target) ===")
+    fetch_soil_layers()
+    print()
 
     print(f"Written to {HISTORY_DIR}")
 
