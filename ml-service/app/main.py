@@ -14,6 +14,12 @@ different levels of confidence:
       with genuine error bars -- it explains 11% of the variance a climatology
       forecast leaves, and 39% of what persistence leaves.
 
+  /regions, /history/{region_id}, /projections/{region_id}
+      Read-only views for a client that is NOT this repo's Next.js app and so
+      cannot read artifacts/ off disk (the ClimaVex digital-twin web app): which
+      regions exist and where, the measured monthly record with its index, and
+      the CMIP6 scenario profiles scenarios.py wrote.
+
 Keeping them apart matters: a lender reading a risk score should know whether
 they are looking at a measurement or a prediction.
 
@@ -29,7 +35,7 @@ from pathlib import Path
 
 import numpy as np
 import xgboost as xgb
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -37,14 +43,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from dataset import (  # noqa: E402
     ARTIFACTS_DIR,
     FORECAST_HORIZON_MONTHS,
+    _one_sided,
     build_forecast_dataset,
     build_panel,
     latest_forecast_windows,
     score_observation,
 )
+from ingest.regions import REGIONS, TRAINING_REGIONS  # noqa: E402
 
 MODEL_PATH = ARTIFACTS_DIR / "xgb-model.json"
 METRICS_PATH = ARTIFACTS_DIR / "xgb-training-run.json"
+PROJECTIONS_PATH = ARTIFACTS_DIR / "scenario-projections.json"
 
 app = FastAPI(title="ClimaVex ML Service", version="0.2.0")
 
@@ -128,6 +137,11 @@ class ForecastResponse(BaseModel):
     lastObservedMonth: int
     currentSoilAnomaly: float
     predictedSoilAnomaly: float
+    # The predicted anomaly on the index's own 0-100 hazard scale (dataset.py's
+    # _one_sided, dry tail only): 0 at or above normal, ~68 at -1 sigma, ~95 at
+    # -2 sigma. Served so a client never has to invent its own sigma-to-score
+    # mapping and drift from the one the index uses.
+    droughtStress: float
     direction: str
     interpretation: str
     topContributions: list[ShapContribution]
@@ -142,7 +156,33 @@ def health() -> dict:
         "modelAvailable": MODEL_PATH.exists(),
         "metricsAvailable": METRICS_PATH.exists(),
         "regions": int(get_panel().region_id.nunique()) if MODEL_PATH.exists() else 0,
+        "serviceVersion": app.version,
+        # When the served booster was trained -- the model's version for audit.
+        "modelTrainedAt": get_metrics().get("trainedAt"),
     }
+
+
+class RegionInfo(BaseModel):
+    id: str
+    name: str
+    lat: float
+    lng: float
+    # False for the training-only regions (ingest/regions.py): they have an
+    # index and a forecast, but no CMIP6 projection.
+    monitored: bool
+
+
+@app.get("/regions", response_model=list[RegionInfo])
+def regions() -> list[RegionInfo]:
+    """Every region with a history, and its centroid -- a client with its own
+    farms and coordinates uses this to find the region that covers a point."""
+    monitored = {region.id for region in REGIONS}
+    observed = set(get_panel().region_id.unique())
+    return [
+        RegionInfo(id=r.id, name=r.name, lat=r.lat, lng=r.lng, monitored=r.id in monitored)
+        for r in TRAINING_REGIONS
+        if r.id in observed
+    ]
 
 
 def _score_row(row) -> IndexResponse:
@@ -175,6 +215,96 @@ def region_index(region_id: str) -> IndexResponse:
     if rows.empty:
         raise HTTPException(status_code=404, detail=f"No history for region '{region_id}'")
     return _score_row(rows.iloc[-1])
+
+
+class HistoryPoint(IndexResponse):
+    """One observed month: the raw measurements beside the index they score to."""
+
+    rainfallMm: float
+    temperatureC: float
+    soilMoisturePct: float
+    vegetationIndex: float
+
+
+@app.get("/history/{region_id}", response_model=list[HistoryPoint])
+def region_history(region_id: str, months: int = Query(12, ge=1, le=120)) -> list[HistoryPoint]:
+    """The most recent observed months, oldest first. Months with no usable
+    satellite pass are absent rather than interpolated (see load_panel)."""
+    panel = get_panel()
+    rows = panel[panel.region_id == region_id].sort_values("date").tail(months)
+    if rows.empty:
+        raise HTTPException(status_code=404, detail=f"No history for region '{region_id}'")
+    return [
+        HistoryPoint(
+            **_score_row(row).model_dump(),
+            rainfallMm=round(float(row.rainfall_mm), 2),
+            temperatureC=round(float(row.temperature_c), 2),
+            soilMoisturePct=round(float(row.soil_moisture_pct), 2),
+            vegetationIndex=round(float(row.vegetation_index), 4),
+        )
+        for row in rows.itertuples()
+    ]
+
+
+class ScenarioProfile(BaseModel):
+    scenario: str  # "baseline", "ssp2_4_5", "ssp5_8_5"
+    horizon: int | None  # 2030 / 2050; None for the baseline
+    period: str | None
+    monthlyRisk: list[float]  # 12 values, January first
+    meanAnnualRisk: float
+    peakRisk: float
+    peakMonth: int
+
+
+class ProjectionsResponse(BaseModel):
+    regionId: str
+    model: str
+    method: str
+    baselinePeriod: str
+    caveats: list[str]
+    profiles: list[ScenarioProfile]
+
+
+@lru_cache(maxsize=1)
+def get_projections() -> dict:
+    if not PROJECTIONS_PATH.exists():
+        return {}
+    return json.loads(PROJECTIONS_PATH.read_text(encoding="utf-8"))
+
+
+@app.get("/projections/{region_id}", response_model=ProjectionsResponse)
+def region_projections(region_id: str) -> ProjectionsResponse:
+    """CMIP6 monthly risk profiles for one monitored region, exactly as
+    scenarios.py wrote them -- reshaped, never recomputed."""
+    report = get_projections()
+    series = report.get("series", {})
+    if region_id not in series.get("baseline", {}):
+        raise HTTPException(status_code=404, detail=f"No scenario projection for region '{region_id}'")
+
+    profiles = []
+    for key, by_region in series.items():
+        scenario, _, horizon = key.partition("|")
+        monthly = [float(by_region[region_id][str(month)]) for month in range(1, 13)]
+        profiles.append(
+            ScenarioProfile(
+                scenario=scenario,
+                horizon=int(horizon) if horizon else None,
+                period=report.get("horizons", {}).get(horizon),
+                monthlyRisk=monthly,
+                meanAnnualRisk=round(sum(monthly) / 12, 1),
+                peakRisk=max(monthly),
+                peakMonth=monthly.index(max(monthly)) + 1,
+            )
+        )
+
+    return ProjectionsResponse(
+        regionId=region_id,
+        model=report["model"],
+        method=report["method"],
+        baselinePeriod=report["baselinePeriod"],
+        caveats=report.get("caveats", []),
+        profiles=profiles,
+    )
 
 
 @app.post("/score", response_model=IndexResponse)
@@ -265,6 +395,7 @@ def forecast(region_id: str) -> ForecastResponse:
         lastObservedMonth=int(record.lastObservedMonth),
         currentSoilAnomaly=round(current, 3),
         predictedSoilAnomaly=round(predicted, 3),
+        droughtStress=round(float(_one_sided(np.array([-predicted]))[0]), 1),
         direction=direction,
         interpretation=interpretation,
         topContributions=[ShapContribution(**item) for item in ranked],

@@ -80,7 +80,15 @@ docker compose up -d ml-api   # builds + runs ml-service/Dockerfile, serves :800
 
 (Manual alternative for active ml-service development, with hot-reload:
 `cd ml-service && .venv/Scripts/python.exe -m uvicorn app.main:app --reload --port 8001`
-— needs `pip install -r requirements-serve.txt` into a venv first.)
+— needs `pip install -r requirements-serve.txt` into a venv first. On
+macOS/Linux the interpreter is `.venv/bin/python`, and macOS additionally needs
+`brew install libomp` for XGBoost. `.venv/bin/python test_api.py` smoke-checks
+every endpoint against the committed artifacts.)
+
+The same service is the integration point for the separate ClimaVex
+digital-twin web app, which cannot read `ml-service/artifacts/` off disk:
+`/regions`, `/history/{id}` and `/projections/{id}` expose over REST what this
+repo's own pages read from files, alongside `/index/{id}` and `/forecast/{id}`.
 
 Everything else degrades gracefully without the ML service running. To
 rebuild the dataset and retrain from scratch (needs the four API credentials
